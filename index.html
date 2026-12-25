@@ -1,0 +1,3553 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl" data-wide>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E0F13" media="(prefers-color-scheme: dark)">
+  <title>بنتو شورتکات</title>
+  <link rel="icon" type="image/png" href="icon-192.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="بنتو">
+  <style>
+    :root {
+      color-scheme: light dark;
+      --canvas: #F5F5F7;
+      --surface: #FFFFFF;
+      --sheet: #FFFFFF;
+      --ink: #15161B;
+      --muted: #646A74;
+      --line: rgba(21, 22, 27, .09);
+      --line-strong: rgba(21, 22, 27, .17);
+      --chip: #F1F1F5;
+      --primary: #5B54EE;
+      --primary-soft: rgba(91, 84, 238, .12);
+      --on-primary: #FFFFFF;
+      --danger: #C83C32;
+      --danger-soft: rgba(200, 60, 50, .10);
+      --focus: #5B54EE;
+      --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .3), 0 12px 28px rgba(20, 22, 35, .10);
+      --shadow-btn: 0 1px 2px rgba(20, 22, 35, .06), 0 6px 16px rgba(20, 22, 35, .05);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #0E0F13;
+        --surface: #1B1C22;
+        --sheet: #17181D;
+        --ink: #F4F4F6;
+        --muted: #B3B6C1;
+        --line: rgba(255, 255, 255, .10);
+        --line-strong: rgba(255, 255, 255, .20);
+        --chip: #23252E;
+        --primary: #7069FF;
+        --primary-soft: rgba(112, 105, 255, .18);
+        --danger: #FF8177;
+        --danger-soft: rgba(255, 129, 119, .12);
+        --focus: #9B96FF;
+        --shadow-card: inset 0 1px 0 rgba(255, 255, 255, .18), 0 14px 32px rgba(0, 0, 0, .28);
+        --shadow-btn: 0 1px 2px rgba(0, 0, 0, .25), 0 6px 16px rgba(0, 0, 0, .16);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: hidden;
+      background-color: var(--canvas);
+      background-image:
+        radial-gradient(46% 30% at 100% 0%, rgba(255, 107, 94, .10), transparent 70%),
+        radial-gradient(42% 28% at 0% 12%, rgba(155, 216, 255, .16), transparent 72%),
+        radial-gradient(36% 26% at 70% 100%, rgba(216, 199, 255, .14), transparent 72%);
+      background-attachment: fixed;
+      color: var(--ink);
+      font-family: "Vazirmatn", "IRANSansX", "IRANSans", "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      overflow-wrap: anywhere;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body.sheet-open { overflow: hidden; }
+    button, input, textarea, select { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: not-allowed; }
+    a { color: inherit; }
+    p { margin: 0; }
+    svg { display: block; }
+    ::selection { background: rgba(91, 84, 238, .22); }
+
+    .app-shell {
+      width: min(100%, 1020px);
+      margin: 0 auto;
+      padding: 0 16px calc(104px + env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: calc(12px + env(safe-area-inset-top)) 0 14px;
+      background: linear-gradient(to bottom, var(--canvas) 72%, transparent);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+    .brand-logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      flex: 0 0 auto;
+      object-fit: cover;
+      box-shadow: 0 7px 18px rgba(20, 22, 35, .14);
+      background: #F5F5F2;
+    }
+    .brand-copy { min-width: 0; }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+      font-weight: 900;
+      letter-spacing: -.025em;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .brand p {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .top-actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-btn);
+      transition: transform .16s ease, background .18s ease, color .18s ease, border-color .18s ease;
+      padding: 0;
+    }
+    .icon-btn svg { width: 21px; height: 21px; }
+    .icon-btn:active { transform: scale(.94); }
+    .icon-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+    .icon-btn.is-on {
+      background: var(--primary);
+      color: var(--on-primary);
+      border-color: transparent;
+    }
+    @media (hover: hover) {
+      .icon-btn:hover { border-color: var(--line-strong); }
+    }
+
+    .arrange-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding: 11px 13px 11px 15px;
+      border-radius: 19px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      box-shadow: var(--shadow-btn);
+    }
+    .arrange-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .arrange-copy strong { font-size: 12.5px; font-weight: 800; }
+    .arrange-copy span { font-size: 11.5px; color: var(--muted); line-height: 1.55; }
+    .text-btn {
+      min-height: 44px;
+      padding: 0 12px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--chip);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 750;
+      white-space: nowrap;
+      flex: 0 0 auto;
+    }
+    .text-btn.is-armed { color: var(--danger); border-color: rgba(200, 60, 50, .35); background: var(--danger-soft); }
+
+    /* ------------------------------------------------------------------
+       Bento grid
+    ------------------------------------------------------------------ */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-auto-rows: 148px;
+      grid-auto-flow: dense;
+      gap: 10px;
+      align-items: stretch;
+    }
+    .tile-1x1 { grid-column: span 1; grid-row: span 1; }
+    .tile-2x1 { grid-column: span 2; grid-row: span 1; }
+    .tile-2x2 { grid-column: span 2; grid-row: span 2; }
+
+    .tile {
+      --tile-bg: #5B54EE;
+      --tile-fg: #FFFFFF;
+      --tile-muted: #E7E5FF;
+      --tile-accent: #FFE27A;
+      --tile-chip-bg: rgba(255, 255, 255, .16);
+      --tile-icon-bg: rgba(255, 255, 255, .17);
+      --tile-ring-track: rgba(255, 255, 255, .20);
+      --tile-border: rgba(255, 255, 255, .15);
+      --tile-glow: rgba(255, 226, 122, .24);
+      position: relative;
+      isolation: isolate;
+      overflow: hidden;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 15px;
+      border-radius: 26px;
+      border: 1px solid var(--tile-border);
+      background: var(--tile-bg);
+      color: var(--tile-fg);
+      box-shadow: var(--shadow-card);
+      text-align: start;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform .16s ease, box-shadow .2s ease, opacity .2s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tile::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: radial-gradient(125% 125% at 5% 0%, var(--tile-glow), transparent 58%);
+      pointer-events: none;
+    }
+    .tile[role="button"] { cursor: pointer; }
+    .tile:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .tile[role="button"]:active { transform: scale(.975); }
+    @media (hover: hover) {
+      .tile[role="button"]:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 17px 36px rgba(20, 22, 35, .15); }
+    }
+
+    .tile.theme-ink {
+      --tile-bg: #17181D;
+      --tile-fg: #FFFFFF;
+      --tile-muted: #C7CAD6;
+      --tile-accent: #D6FF5E;
+      --tile-chip-bg: rgba(255, 255, 255, .12);
+      --tile-icon-bg: rgba(255, 255, 255, .12);
+      --tile-ring-track: rgba(255, 255, 255, .16);
+      --tile-border: rgba(255, 255, 255, .10);
+      --tile-glow: rgba(106, 123, 255, .30);
+    }
+    .tile.theme-indigo {
+      --tile-bg: #4F46E5;
+      --tile-fg: #FFFFFF;
+      --tile-muted: #E7E5FF;
+      --tile-accent: #FFE27A;
+      --tile-chip-bg: rgba(255, 255, 255, .16);
+      --tile-icon-bg: rgba(255, 255, 255, .17);
+      --tile-ring-track: rgba(255, 255, 255, .20);
+      --tile-border: rgba(255, 255, 255, .15);
+      --tile-glow: rgba(255, 226, 122, .24);
+    }
+    .tile.theme-coral {
+      --tile-bg: #FF6B5E;
+      --tile-fg: #250B08;
+      --tile-muted: #45130D;
+      --tile-accent: #5A130D;
+      --tile-chip-bg: rgba(255, 255, 255, .42);
+      --tile-icon-bg: rgba(255, 255, 255, .45);
+      --tile-ring-track: rgba(37, 11, 8, .16);
+      --tile-border: rgba(37, 11, 8, .07);
+      --tile-glow: rgba(255, 255, 255, .46);
+    }
+    .tile.theme-mint {
+      --tile-bg: #A7EFC8;
+      --tile-fg: #0C2E1E;
+      --tile-muted: #174B34;
+      --tile-accent: #146C45;
+      --tile-chip-bg: rgba(255, 255, 255, .54);
+      --tile-icon-bg: rgba(255, 255, 255, .55);
+      --tile-ring-track: rgba(12, 46, 30, .14);
+      --tile-border: rgba(12, 46, 30, .07);
+      --tile-glow: rgba(255, 255, 255, .68);
+    }
+    .tile.theme-sun {
+      --tile-bg: #FFD96A;
+      --tile-fg: #2E2200;
+      --tile-muted: #4E3A00;
+      --tile-accent: #6B4D00;
+      --tile-chip-bg: rgba(255, 255, 255, .50);
+      --tile-icon-bg: rgba(255, 255, 255, .55);
+      --tile-ring-track: rgba(46, 34, 0, .14);
+      --tile-border: rgba(46, 34, 0, .07);
+      --tile-glow: rgba(255, 255, 255, .68);
+    }
+    .tile.theme-sky {
+      --tile-bg: #9BD8FF;
+      --tile-fg: #0A2435;
+      --tile-muted: #123B53;
+      --tile-accent: #0B5C8F;
+      --tile-chip-bg: rgba(255, 255, 255, .50);
+      --tile-icon-bg: rgba(255, 255, 255, .55);
+      --tile-ring-track: rgba(10, 36, 53, .14);
+      --tile-border: rgba(10, 36, 53, .07);
+      --tile-glow: rgba(255, 255, 255, .68);
+    }
+    .tile.theme-lilac {
+      --tile-bg: #D8C7FF;
+      --tile-fg: #211442;
+      --tile-muted: #35216B;
+      --tile-accent: #5B36C7;
+      --tile-chip-bg: rgba(255, 255, 255, .52);
+      --tile-icon-bg: rgba(255, 255, 255, .56);
+      --tile-ring-track: rgba(33, 20, 66, .14);
+      --tile-border: rgba(33, 20, 66, .07);
+      --tile-glow: rgba(255, 255, 255, .68);
+    }
+    .tile.theme-lime {
+      --tile-bg: #D9FF69;
+      --tile-fg: #1A2400;
+      --tile-muted: #334700;
+      --tile-accent: #3F5A00;
+      --tile-chip-bg: rgba(255, 255, 255, .48);
+      --tile-icon-bg: rgba(255, 255, 255, .55);
+      --tile-ring-track: rgba(26, 36, 0, .14);
+      --tile-border: rgba(26, 36, 0, .07);
+      --tile-glow: rgba(255, 255, 255, .68);
+    }
+    .tile.theme-cream {
+      --tile-bg: #FFFFFF;
+      --tile-fg: #17181D;
+      --tile-muted: #5B5F66;
+      --tile-accent: #4F46E5;
+      --tile-chip-bg: #F1F1F5;
+      --tile-icon-bg: #F1F1F5;
+      --tile-ring-track: rgba(20, 20, 30, .10);
+      --tile-border: rgba(20, 20, 30, .07);
+      --tile-glow: rgba(79, 70, 229, .08);
+    }
+
+    .tile-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+    .tile-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 15px;
+      background: var(--tile-icon-bg);
+      color: var(--tile-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .tile-icon svg { width: 24px; height: 24px; }
+    .tile-emoji { font-size: 24px; line-height: 1; }
+    .tile-copy { position: relative; z-index: 1; min-width: 0; }
+    .tile h3 {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.35;
+      font-weight: 850;
+      letter-spacing: -.012em;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tile p {
+      margin-top: 4px;
+      color: var(--tile-muted);
+      font-size: 11.5px;
+      line-height: 1.45;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 1;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .tile-corner {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--tile-chip-bg);
+      color: var(--tile-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+    .tile-corner svg { width: 18px; height: 18px; }
+    .tile-1x1 .tile-icon { width: 42px; height: 42px; border-radius: 14px; }
+    .tile-1x1 .tile-icon svg { width: 22px; height: 22px; }
+    .tile-1x1 .tile-corner { display: none; }
+    .tile-1x1 p { -webkit-line-clamp: 1; }
+
+    .tile-2x1 {
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      padding: 15px 16px;
+    }
+    .tile-2x1 .tile-top { flex: 0 0 auto; }
+    .tile-2x1 .tile-copy { flex: 1; min-width: 0; }
+    .tile-2x1 h3 { font-size: 18px; }
+    .tile-2x1 p { font-size: 12.5px; -webkit-line-clamp: 2; }
+    .tile-2x1 .tile-corner { width: 36px; height: 36px; }
+
+    .tile-2x2 { padding: 18px; }
+    .tile-2x2 .tile-icon { width: 54px; height: 54px; border-radius: 18px; }
+    .tile-2x2 .tile-icon svg { width: 28px; height: 28px; }
+    .tile-2x2 h3 { font-size: 24px; line-height: 1.25; }
+    .tile-2x2 p { margin-top: 6px; font-size: 13.5px; -webkit-line-clamp: 2; }
+    .tile-2x2 .tile-corner { width: 42px; height: 42px; }
+    .tile-2x2 .tile-corner svg { width: 21px; height: 21px; }
+
+    .tile.is-disabled { opacity: .52; }
+    .tile-state {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 3;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--canvas);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    /* Timer tile */
+    .timer-tile { gap: 6px; }
+    .timer-tile-head {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .timer-tile-head .tile-icon { width: 36px; height: 36px; border-radius: 12px; }
+    .timer-tile-head .tile-icon svg { width: 20px; height: 20px; }
+    .timer-title { min-width: 0; }
+    .timer-title h3 { font-size: 16px; }
+    .timer-title p { margin-top: 1px; font-size: 11px; }
+    .timer-ring {
+      position: relative;
+      z-index: 1;
+      align-self: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 118px;
+      height: 118px;
+      margin: 0 auto;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--tile-fg);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .timer-ring:focus-visible { outline: 3px solid var(--tile-accent); outline-offset: 2px; }
+    .timer-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-track { fill: none; stroke: var(--tile-ring-track); stroke-width: 7; }
+    .ring-progress {
+      fill: none;
+      stroke: var(--tile-accent);
+      stroke-width: 7;
+      stroke-linecap: round;
+      transition: stroke-dashoffset .35s linear;
+    }
+    .timer-readout {
+      font-size: 28px;
+      line-height: 1;
+      font-weight: 850;
+      letter-spacing: .015em;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+    .timer-state { margin-top: 5px; color: var(--tile-muted); font-size: 11px; font-weight: 750; }
+    .timer-controls {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .timer-btn {
+      height: 44px;
+      border: 0;
+      border-radius: 15px;
+      padding: 0 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 850;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .timer-btn.solid { flex: 0 1 118px; background: var(--tile-fg); color: var(--tile-bg); }
+    .timer-btn.solid:active { transform: scale(.97); }
+    .timer-btn.quiet { width: 44px; padding: 0; background: var(--tile-chip-bg); color: var(--tile-fg); }
+    .timer-btn.quiet svg { width: 20px; height: 20px; }
+    .timer-btn:disabled { opacity: .34; }
+    .timer-presets {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+    .timer-presets button {
+      min-width: 44px;
+      height: 44px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 14px;
+      background: var(--tile-chip-bg);
+      color: var(--tile-fg);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 850;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .timer-presets button[aria-pressed="true"] { outline: 2px solid var(--tile-accent); outline-offset: -2px; }
+    .timer-presets button:active { transform: scale(.95); }
+
+    .tile-2x1.timer-tile {
+      display: grid;
+      grid-template-columns: 94px minmax(0, 1fr);
+      grid-template-areas: "ring head" "ring controls";
+      column-gap: 14px;
+      row-gap: 8px;
+      align-items: center;
+      padding: 14px 16px;
+    }
+    .tile-2x1 .timer-ring { grid-area: ring; width: 94px; height: 94px; margin: 0; }
+    .tile-2x1 .timer-tile-head { grid-area: head; align-self: end; }
+    .tile-2x1 .timer-controls { grid-area: controls; align-self: start; justify-content: flex-start; }
+    .tile-2x1 .timer-presets { display: none; }
+    .tile-2x1 .timer-readout { font-size: 23px; }
+    .tile-2x1 .timer-state { margin-top: 3px; font-size: 10px; }
+    .tile-2x1 .timer-btn.solid { flex: 0 1 auto; min-width: 88px; }
+
+    .tile-1x1.timer-tile { gap: 3px; padding: 11px; }
+    .tile-1x1 .timer-tile-head { gap: 7px; }
+    .tile-1x1 .timer-tile-head .tile-icon { width: 30px; height: 30px; border-radius: 10px; }
+    .tile-1x1 .timer-tile-head .tile-icon svg { width: 17px; height: 17px; }
+    .tile-1x1 .timer-title h3 { font-size: 13.5px; line-height: 1.25; }
+    .tile-1x1 .timer-title p { display: none; }
+    .tile-1x1 .timer-ring {
+      width: 100%;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--tile-chip-bg);
+      flex: 0 0 auto;
+    }
+    .tile-1x1 .timer-ring-svg { display: none; }
+    .tile-1x1 .timer-readout { font-size: 21px; }
+    .tile-1x1 .timer-state { display: none; }
+    .tile-1x1 .timer-controls { gap: 6px; margin-top: auto; }
+    .tile-1x1 .timer-btn.solid { flex: 1; padding: 0 8px; font-size: 12px; }
+    .tile-1x1 .timer-presets { display: none; }
+
+    .bento-grid.arranging .tile { cursor: pointer; outline: 2px dashed var(--primary); outline-offset: -5px; }
+    .bento-grid.arranging .tile > * { pointer-events: none; }
+    .bento-grid.arranging .tile::after {
+      content: "مدیریت";
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 4;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--canvas);
+      font-size: 10.5px;
+      font-weight: 800;
+      pointer-events: none;
+    }
+    .bento-grid.arranging .tile-2x1::after { bottom: 12px; }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      min-height: 210px;
+      padding: 24px;
+      border: 1.5px dashed var(--line-strong);
+      border-radius: 26px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      text-align: center;
+    }
+    .empty-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .empty-icon svg { width: 22px; height: 22px; }
+    .empty-state strong { font-size: 15px; font-weight: 850; }
+    .empty-state p { color: var(--muted); font-size: 12.5px; max-width: 280px; }
+    .empty-state .mini-btn { margin-top: 4px; }
+
+    .tile-add {
+      grid-column: span 2;
+      grid-row: span 1;
+      min-height: 148px;
+      border: 1.5px dashed var(--line-strong);
+      border-radius: 26px;
+      background: var(--surface);
+      background: color-mix(in srgb, var(--surface) 62%, transparent);
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 750;
+      transition: background .18s ease, color .18s ease, border-color .18s ease, transform .16s ease;
+    }
+    .tile-add:active { transform: scale(.985); }
+    .tile-add:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .add-plus {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: var(--chip);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .add-plus svg { width: 21px; height: 21px; }
+    @media (hover: hover) {
+      .tile-add:hover { background: var(--surface); color: var(--ink); border-color: var(--primary); }
+    }
+
+    .pickle-alarm {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 72px;
+      margin-top: 12px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--surface);
+      color: var(--ink);
+      text-decoration: none;
+      box-shadow: var(--shadow-btn);
+      transition: transform .16s ease, border-color .18s ease;
+    }
+    .pickle-alarm:active { transform: scale(.985); }
+    .pickle-alarm:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    @media (hover: hover) { .pickle-alarm:hover { border-color: var(--primary); } }
+    .pickle-alarm-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 15px;
+      background: #FFD96A;
+      color: #2E2200;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .pickle-alarm-icon svg { width: 22px; height: 22px; }
+    .pickle-alarm-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .pickle-alarm-copy strong { font-size: 13px; font-weight: 850; }
+    .pickle-alarm-copy small { color: var(--muted); font-size: 11.5px; line-height: 1.65; font-weight: 550; }
+    .pickle-alarm-go {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--chip);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .pickle-alarm-go svg { width: 18px; height: 18px; }
+
+    .foot-note {
+      margin: 18px auto 0;
+      max-width: 580px;
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.8;
+      text-align: center;
+      font-weight: 550;
+    }
+
+    /* ------------------------------------------------------------------
+       Bottom stack: run panel + timer dock
+    ------------------------------------------------------------------ */
+    .bottom-stack {
+      position: fixed;
+      inset-inline: 0;
+      bottom: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+      pointer-events: none;
+    }
+    .bottom-stack > * {
+      pointer-events: auto;
+      width: 100%;
+      max-width: 570px;
+    }
+    .run-panel {
+      padding: 13px 14px 12px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 23px;
+      background: #17181D;
+      color: #FFFFFF;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, .30);
+      animation: rise-in .22s ease both;
+    }
+    @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .run-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .run-heading { min-width: 0; }
+    .run-eyebrow { display: block; margin-bottom: 2px; color: #B8BAC6; font-size: 10.5px; font-weight: 750; }
+    .run-title { display: block; font-size: 15px; font-weight: 850; line-height: 1.4; }
+    .run-close {
+      width: 44px;
+      height: 44px;
+      margin: -7px -6px -7px 0;
+      border: 0;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .09);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      padding: 0;
+    }
+    .run-close svg { width: 18px; height: 18px; }
+    .run-steps { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; max-height: 165px; overflow-y: auto; }
+    .run-step { display: flex; align-items: flex-start; gap: 8px; color: #D8D9E1; font-size: 12.5px; line-height: 1.5; }
+    .step-icon {
+      width: 20px;
+      height: 20px;
+      margin-top: 1px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .12);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+      font-size: 11px;
+      font-weight: 850;
+      line-height: 1;
+    }
+    .run-step.running .step-icon {
+      border: 2px solid rgba(255, 255, 255, .20);
+      border-top-color: #D6FF5E;
+      background: transparent;
+      animation: spin .8s linear infinite;
+    }
+    .run-step.ok .step-icon { background: #B9F27C; color: #162400; }
+    .run-step.err .step-icon { background: #FF7A6E; color: #2B0B08; }
+    .run-step.skip .step-icon { background: rgba(255, 255, 255, .16); color: #FFFFFF; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .step-body { min-width: 0; flex: 1; }
+    .step-body strong { color: #FFFFFF; font-weight: 750; }
+    .step-note { color: #B0B3C0; font-size: 11.5px; font-weight: 550; }
+    .run-extra { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .run-link {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 14px;
+      background: #D6FF5E;
+      color: #172000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 850;
+      text-decoration: none;
+    }
+    .run-link svg { width: 18px; height: 18px; }
+    .run-details { padding: 9px 12px; border-radius: 14px; background: rgba(255, 255, 255, .07); font-size: 12px; }
+    .run-details summary { min-height: 44px; cursor: pointer; font-weight: 750; color: #FFFFFF; display: flex; align-items: center; }
+    .run-details pre {
+      margin: 8px 0 0;
+      max-height: 142px;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      direction: ltr;
+      text-align: left;
+      color: #E3E4EA;
+      font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-size: 11px;
+      line-height: 1.65;
+    }
+
+    .timer-dock {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, .12);
+      border-radius: 21px;
+      background: #17181D;
+      color: #FFFFFF;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, .25);
+      animation: rise-in .22s ease both;
+    }
+    .dock-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      background: #D6FF5E;
+      color: #172000;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .dock-icon svg { width: 20px; height: 20px; }
+    .dock-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+    .dock-label { max-width: 100%; color: #B8BAC6; font-size: 11px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dock-time { font-size: 20px; line-height: 1.15; font-weight: 850; font-variant-numeric: tabular-nums; direction: ltr; unicode-bidi: isolate; }
+    .dock-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, .10);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .dock-btn svg { width: 20px; height: 20px; }
+
+    .toast-region {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      left: 0;
+      right: 0;
+      z-index: 120;
+      padding: 0 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      max-width: min(430px, 100%);
+      padding: 11px 16px;
+      border-radius: 999px;
+      background: #17181D;
+      color: #FFFFFF;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, .22);
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1.55;
+      text-align: center;
+      animation: toast-in .2s ease both;
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.success { background: #1F4A2D; color: #EBFFF1; }
+    .toast.error { background: #5B1D18; color: #FFE9E6; }
+    @keyframes toast-in { from { opacity: 0; transform: translateY(-7px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    .native-link {
+      position: fixed;
+      top: 0;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ------------------------------------------------------------------
+       Sheets
+    ------------------------------------------------------------------ */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(10, 11, 15, .48);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      animation: fade-in .2s ease both;
+    }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .sheet {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 90;
+      width: min(700px, 100%);
+      max-height: 92vh;
+      max-height: 92dvh;
+      margin-inline: auto;
+      border-radius: 28px 28px 0 0;
+      background: var(--sheet);
+      color: var(--ink);
+      box-shadow: 0 -20px 60px rgba(0, 0, 0, .24);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: sheet-in .28s cubic-bezier(.2, .8, .2, 1) both;
+    }
+    @keyframes sheet-in { from { opacity: .65; transform: translateY(34px); } to { opacity: 1; transform: translateY(0); } }
+    .sheet.compact { max-height: 88vh; max-height: 88dvh; }
+    .sheet-form { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .sheet-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 19px 18px 12px;
+      flex: 0 0 auto;
+    }
+    .sheet-head h2 { margin: 0; font-size: 20px; line-height: 1.35; font-weight: 900; letter-spacing: -.025em; }
+    .sheet-eyebrow { margin: 0 0 2px; color: var(--muted); font-size: 11.5px; font-weight: 750; }
+    .sheet-close {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--chip);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .sheet-close svg { width: 19px; height: 19px; }
+    .sheet-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 0 18px 18px;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sheet.compact .sheet-body { padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+    .sheet-footer {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--line);
+      background: var(--sheet);
+      flex: 0 0 auto;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 7px; margin: 0 0 14px; font-size: 12.5px; font-weight: 750; color: var(--ink); }
+    .field > span { display: block; }
+    .field input, .field textarea, .field select,
+    .action-field input, .action-field textarea, .action-field select,
+    .copy-textarea {
+      width: 100%;
+      min-height: 48px;
+      padding: 11px 13px;
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      background: var(--chip);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.5;
+      text-align: start;
+      outline: none;
+      transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    }
+    .field textarea, .action-field textarea, .copy-textarea { min-height: 92px; resize: vertical; line-height: 1.75; }
+    .copy-textarea { min-height: 150px; margin-bottom: 12px; -webkit-user-select: text; user-select: text; }
+    .field input:focus, .field textarea:focus, .field select:focus,
+    .action-field input:focus, .action-field textarea:focus, .action-field select:focus,
+    .copy-textarea:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--primary-soft);
+    }
+    input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; font-weight: 500; }
+
+    fieldset { min-width: 0; margin: 0 0 16px; padding: 0; border: 0; }
+    legend, .field-label { display: block; margin: 0 0 8px; padding: 0; font-size: 12.5px; font-weight: 750; color: var(--ink); }
+    .hint { margin: 6px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.75; font-weight: 500; }
+    .hint code {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 6px;
+      background: var(--chip);
+      color: var(--ink);
+      font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+      font-size: 11px;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    .icon-picker { display: flex; flex-wrap: wrap; gap: 8px; }
+    .icon-opt {
+      width: 46px;
+      height: 46px;
+      padding: 0;
+      border: 1.5px solid var(--line);
+      border-radius: 15px;
+      background: var(--chip);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 21px;
+      line-height: 1;
+      flex: 0 0 auto;
+      transition: transform .15s ease, background .15s ease, color .15s ease, border-color .15s ease;
+    }
+    .icon-opt svg { width: 22px; height: 22px; }
+    .icon-opt:active { transform: scale(.93); }
+    .icon-opt.is-selected { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .emoji-input-wrap { margin-top: 9px; }
+    .emoji-input-wrap input { width: 100%; min-height: 46px; padding: 9px 13px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--chip); font-size: 15px; font-weight: 600; outline: none; }
+    .emoji-input-wrap input:focus { border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 3px var(--primary-soft); }
+
+    .segmented { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .size-opt {
+      min-height: 70px;
+      padding: 7px 4px;
+      border: 1.5px solid var(--line);
+      border-radius: 16px;
+      background: var(--chip);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 750;
+    }
+    .size-opt .vis { display: block; background: var(--ink); opacity: .25; border-radius: 5px; }
+    .vis-1x1 { width: 18px; height: 18px; }
+    .vis-2x1 { width: 34px; height: 16px; }
+    .vis-2x2 { width: 30px; height: 26px; }
+    .size-opt.is-selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: inset 0 0 0 1px var(--primary); }
+    .size-opt.is-selected .vis { opacity: .9; background: var(--primary); }
+
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .swatch {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 2px solid transparent;
+      border-radius: 14px;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
+      flex: 0 0 auto;
+    }
+    .swatch.is-selected { border-color: var(--primary); box-shadow: 0 0 0 2px var(--sheet) inset, 0 0 0 2px var(--primary); }
+
+    .section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .section-head legend { margin: 0; }
+    .mini-btn {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .mini-btn.accent { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+    .mini-btn svg { width: 17px; height: 17px; }
+
+    .action-card {
+      margin-bottom: 10px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--chip);
+    }
+    .action-head { display: flex; align-items: center; gap: 6px; margin-bottom: 9px; }
+    .action-type {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 34px 0 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 13px;
+      background-color: var(--surface);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23898B96' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 12px center;
+      appearance: none;
+      -webkit-appearance: none;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 750;
+      outline: none;
+    }
+    .action-type:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .action-tools { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+    .tool-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--surface);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .tool-btn svg { width: 18px; height: 18px; }
+    .tool-btn:disabled { opacity: .28; }
+    .tool-btn.danger { color: var(--danger); }
+    .action-fields { display: flex; flex-direction: column; gap: 9px; }
+    .action-field { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+    .action-field input, .action-field textarea, .action-field select { background: var(--surface); min-height: 46px; padding: 10px 12px; font-size: 14.5px; }
+    .action-field textarea { min-height: 86px; }
+    .action-field select {
+      appearance: none;
+      -webkit-appearance: none;
+      padding: 0 34px 0 12px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23898B96' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: left 12px center;
+    }
+    .action-info { padding: 10px 12px; border-radius: 13px; background: var(--surface); color: var(--muted); font-size: 11.5px; line-height: 1.75; font-weight: 550; }
+    .advanced-fields { margin-top: 1px; }
+    .advanced-fields summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--muted); font-size: 11.5px; font-weight: 700; }
+    .advanced-fields .action-field { margin-top: 6px; }
+    .check-row { display: flex; align-items: flex-start; gap: 9px; min-height: 44px; padding-top: 2px; color: var(--muted); font-size: 11.5px; line-height: 1.65; font-weight: 600; cursor: pointer; }
+    .check-row input { width: 21px; height: 21px; margin: 1px 0 0; accent-color: var(--primary); flex: 0 0 auto; }
+
+    .form-error {
+      margin: 0 0 12px;
+      padding: 10px 13px;
+      border-radius: 14px;
+      background: var(--danger-soft);
+      border: 1px solid rgba(200, 60, 50, .25);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 650;
+      line-height: 1.65;
+    }
+    .btn {
+      min-height: 52px;
+      padding: 0 18px;
+      border: 1.5px solid transparent;
+      border-radius: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 850;
+      transition: transform .15s ease, opacity .15s ease;
+    }
+    .btn:active { transform: scale(.985); }
+    .btn:disabled { opacity: .45; }
+    .btn.primary { flex: 1; background: var(--primary); color: var(--on-primary); box-shadow: 0 8px 20px rgba(79, 70, 229, .24); }
+    .btn.secondary { flex: 1; background: var(--chip); color: var(--ink); border-color: var(--line); }
+    .btn.danger { flex: 1; background: var(--danger); color: #FFFFFF; }
+    .btn.danger-ghost { flex: 0 0 auto; background: transparent; color: var(--danger); border-color: rgba(200, 60, 50, .30); }
+    .btn.danger-ghost.is-armed { background: var(--danger); color: #FFFFFF; border-color: transparent; }
+    .btn svg { width: 19px; height: 19px; }
+    .action-field input.ltr, .action-field textarea.ltr, .field input.ltr { direction: ltr; text-align: left; unicode-bidi: isolate; }
+
+    /* Manage sheet */
+    .manage-preview {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding: 13px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--chip);
+    }
+    .preview-icon {
+      width: 50px;
+      height: 50px;
+      border-radius: 17px;
+      background: var(--primary);
+      color: var(--on-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: 0 0 auto;
+    }
+    .preview-icon svg { width: 24px; height: 24px; }
+    .preview-icon .tile-emoji { font-size: 24px; }
+    .manage-preview h3 { margin: 0; font-size: 16px; font-weight: 850; line-height: 1.35; }
+    .manage-preview p { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.6; font-weight: 550; }
+    .manage-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+      margin-bottom: 10px;
+      padding: 11px 13px;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--surface);
+    }
+    .manage-row-copy { min-width: 0; }
+    .manage-row-copy strong { display: block; font-size: 13px; font-weight: 800; }
+    .manage-row-copy p { margin-top: 2px; color: var(--muted); font-size: 11.5px; line-height: 1.55; font-weight: 550; }
+    .switch {
+      position: relative;
+      width: 56px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      flex: 0 0 auto;
+    }
+    .switch::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 6px;
+      bottom: 6px;
+      border-radius: 999px;
+      background: var(--chip);
+      transition: background .2s ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 9px;
+      right: 4px;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 7px rgba(0, 0, 0, .22);
+      transition: transform .2s ease;
+    }
+    .switch[aria-checked="true"]::before { background: var(--primary); }
+    .switch[aria-checked="true"]::after { transform: translateX(-24px); }
+    .order-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 0 0 auto; margin-inline-start: auto; }
+    .order-btn {
+      min-height: 44px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--chip);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .order-btn svg { width: 16px; height: 16px; }
+    .order-btn:disabled { opacity: .32; }
+    .manage-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+    .manage-actions .btn { flex: 0 0 auto; width: 100%; }
+    .manage-actions .btn svg { width: 19px; height: 19px; }
+    .import-preview-actions { margin-top: 14px; }
+    .import-preview-actions .btn { min-height: 50px; }
+    .delete-confirm {
+      margin-top: 10px;
+      padding: 12px;
+      border: 1px solid rgba(200, 60, 50, .26);
+      border-radius: 17px;
+      background: var(--danger-soft);
+    }
+    .delete-confirm p { color: var(--danger); font-size: 12px; font-weight: 700; margin-bottom: 10px; line-height: 1.6; }
+    .confirm-btns { display: flex; gap: 8px; }
+
+    .copy-actions { display: flex; gap: 10px; }
+
+    @media (min-width: 720px) {
+      .app-shell { padding: 0 24px 112px; }
+      .topbar { padding-top: calc(16px + env(safe-area-inset-top)); padding-bottom: 18px; }
+      .brand h1 { font-size: 24px; }
+      .brand p { font-size: 12.5px; }
+      .bento-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-auto-rows: 158px;
+        gap: 14px;
+      }
+      .tile-1x1 { grid-column: span 1; }
+      .tile-2x1 { grid-column: span 2; }
+      .tile-2x2 { grid-column: span 2; grid-row: span 2; }
+      .tile-add { grid-column: span 2; min-height: 158px; }
+      .sheet {
+        bottom: 20px;
+        width: min(700px, calc(100% - 32px));
+        max-height: min(88vh, 840px);
+        max-height: min(88dvh, 840px);
+        border-radius: 30px;
+        animation-name: sheet-pop;
+      }
+      .sheet.compact { max-height: min(84vh, 780px); max-height: min(84dvh, 780px); }
+      @keyframes sheet-pop { from { opacity: .6; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
+      .sheet-head { padding: 22px 22px 14px; }
+      .sheet-body { padding-left: 22px; padding-right: 22px; }
+      .sheet-footer { padding-left: 22px; padding-right: 22px; }
+      .tile-2x2 .timer-ring { width: 132px; height: 132px; }
+      .tile-2x2 .timer-readout { font-size: 31px; }
+    }
+
+    @media (max-width: 370px) {
+      .app-shell { padding-left: 12px; padding-right: 12px; }
+      .bento-grid { gap: 8px; grid-auto-rows: 140px; }
+      .tile { border-radius: 23px; padding: 13px; }
+      .tile-2x2 { padding: 15px; }
+      .tile h3 { font-size: 14px; }
+      .tile-2x1 h3 { font-size: 16.5px; }
+      .tile-2x2 h3 { font-size: 21px; }
+      .tile-2x2 .timer-ring { width: 104px; height: 104px; }
+      .tile-2x2 .timer-readout { font-size: 25px; }
+      .timer-presets button { min-width: 44px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-logo" src="icon-192.png" alt="" width="46" height="46">
+        <div class="brand-copy">
+          <h1>بنتو شورتکات</h1>
+          <p id="statusLine">آمادهٔ شورتکات‌های یک‌لمسی</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="installBtn" type="button" aria-label="نصب اپلیکیشن" title="نصب اپلیکیشن" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+        </button>
+        <button class="icon-btn" id="importBtn" type="button" aria-label="ورود شورتکات از کد یا لینک" title="ورود شورتکات">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4M4 21h16"/></svg>
+        </button>
+        <button class="icon-btn" id="arrangeBtn" type="button" aria-label="حالت چیدمان" aria-pressed="false" title="چیدمان">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8M16 7h4M4 17h2M10 17h10"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="arrange-bar" id="arrangeBar" hidden>
+      <div class="arrange-copy">
+        <strong>حالت چیدمان</strong>
+        <span>روی هر کارت بزن تا فعال/غیرفعال، جابه‌جا، ویرایش یا با دوستانت اشتراکش کنی.</span>
+      </div>
+      <button class="text-btn" id="resetAllBtn" type="button">بازنشانی همه</button>
+    </section>
+
+    <main>
+      <section class="bento-grid" id="bentoGrid" aria-label="شورتکات‌ها"></section>
+      <p class="foot-note">شورتکات‌ها روی همین دستگاه ذخیره می‌شوند. برای تماس، پیامک و باز کردن لینک، دستگاه تأیید می‌خواهد؛ اپ‌هایی که وب اجازه نمی‌دهد مستقیم عوض کند (مثل وای‌فای یا بلوتوث) اینجا اکشن بومی ندارند.</p>
+    </main>
+  </div>
+
+  <div class="bottom-stack" aria-live="off">
+    <section class="run-panel" id="runPanel" hidden aria-live="polite" aria-label="نتیجه اجرای شورتکات">
+      <div class="run-top">
+        <div class="run-heading">
+          <span class="run-eyebrow" id="runEyebrow">در حال اجرا</span>
+          <strong class="run-title" id="runTitle"></strong>
+        </div>
+        <button class="run-close" id="runClose" type="button" aria-label="بستن نتیجه">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="run-steps" id="runSteps"></div>
+      <div class="run-extra" id="runExtra"></div>
+    </section>
+
+    <section class="timer-dock" id="timerDock" hidden aria-label="تایمر در حال اجرا">
+      <span class="dock-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/></svg>
+      </span>
+      <div class="dock-info">
+        <span class="dock-label" id="dockLabel"></span>
+        <strong class="dock-time" id="dockTime">۰۰:۰۰</strong>
+      </div>
+      <button class="dock-btn" id="dockToggle" type="button" aria-label="مکث تایمر"></button>
+      <button class="dock-btn" id="dockStop" type="button" aria-label="بستن تایمر">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </section>
+  </div>
+
+  <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="false"></div>
+
+  <div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+
+  <section class="sheet" id="builderSheet" hidden role="dialog" aria-modal="true" aria-labelledby="builderHeading">
+    <form class="sheet-form" id="builderForm" novalidate>
+      <div class="sheet-head">
+        <div>
+          <p class="sheet-eyebrow">شورتکات سفارشی</p>
+          <h2 id="builderHeading">شورتکات جدید</h2>
+        </div>
+        <button class="sheet-close" type="button" data-close-sheet aria-label="بستن">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <div class="sheet-body" id="builderBody">
+        <label class="field">
+          <span>عنوان</span>
+          <input id="fTitle" type="text" maxlength="32" placeholder="مثلاً: کپی آدرس من" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>زیرنویس کوتاه (اختیاری)</span>
+          <input id="fSubtitle" type="text" maxlength="44" placeholder="مثلاً: یک لمس تا انجام" autocomplete="off">
+        </label>
+
+        <fieldset>
+          <legend>آیکون یا ایموجی</legend>
+          <div class="icon-picker" id="iconPicker"></div>
+          <div class="emoji-input-wrap">
+            <input id="fEmoji" type="text" maxlength="8" placeholder="یا ایموجی دلخواه بنویس، مثلاً 🚀" autocomplete="off" aria-label="ایموجی دلخواه">
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>اندازه کارت</legend>
+          <div class="segmented" id="sizePicker"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>رنگ کارت</legend>
+          <div class="swatches" id="themePicker"></div>
+        </fieldset>
+
+        <fieldset>
+          <div class="section-head">
+            <legend>اکشن‌ها (به ترتیب اجرا)</legend>
+            <button class="mini-btn accent" type="button" id="addActionBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              افزودن اکشن
+            </button>
+          </div>
+          <div id="actionList"></div>
+          <p class="hint">اکشن‌ها از بالا به پایین اجرا می‌شوند. در متن‌ها می‌توانی از <strong>{{title}}</strong>، <strong>{{location}}</strong>، <strong>{{clipboard}}</strong> و <strong>{{webhook}}</strong> استفاده کنی.</p>
+        </fieldset>
+
+        <div class="form-error" id="builderError" role="alert" hidden></div>
+      </div>
+      <div class="sheet-footer">
+        <button class="btn primary" type="submit" id="saveBuilderBtn">ذخیره شورتکات</button>
+        <button class="btn danger-ghost" type="button" id="deleteShortcutBtn" hidden>حذف</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="sheet compact" id="manageSheet" hidden role="dialog" aria-modal="true" aria-labelledby="manageHeading">
+    <div class="sheet-head">
+      <div>
+        <p class="sheet-eyebrow">چیدمان</p>
+        <h2 id="manageHeading">مدیریت شورتکات</h2>
+      </div>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="بستن">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="manageBody"></div>
+  </section>
+
+  <section class="sheet compact" id="importSheet" hidden role="dialog" aria-modal="true" aria-labelledby="importHeading">
+    <div class="sheet-head">
+      <div>
+        <p class="sheet-eyebrow">دریافت از دوستان</p>
+        <h2 id="importHeading">ورود شورتکات</h2>
+      </div>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="بستن">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="importBody"></div>
+  </section>
+
+  <section class="sheet compact" id="copySheet" hidden role="dialog" aria-modal="true" aria-labelledby="copyHeading">
+    <div class="sheet-head">
+      <div>
+        <p class="sheet-eyebrow">کپی دستی</p>
+        <h2 id="copyHeading">متن را انتخاب و کپی کن</h2>
+      </div>
+      <button class="sheet-close" type="button" data-close-sheet aria-label="بستن">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <p class="hint" style="margin: 0 0 10px">مرورگر اجازه کپی خودکار نداد. متن پایین انتخاب شده است؛ دکمه را بزن یا انگشتت را نگه دار و Copy را انتخاب کن.</p>
+      <textarea class="copy-textarea" id="copyFallbackText" readonly></textarea>
+      <div class="copy-actions">
+        <button class="btn primary" type="button" id="copySelectBtn">انتخاب همه متن</button>
+        <button class="btn secondary" type="button" data-close-sheet>بستن</button>
+      </div>
+    </div>
+  </section>
+
+  <a class="native-link" id="nativeLink" href="https://example.com" tabindex="-1" aria-hidden="true">link</a>
+
+  <script>
+    window.BENTO_PWA = true;
+    window.BENTO_BUILD = 'pwa';
+    window.__bentoClipboardWrite = function (text) {
+      if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+      return Promise.reject(new Error('clipboard unavailable'));
+    };
+  </script>
+  <script>
+  (function () {
+    'use strict';
+
+    const IS_PWA = window.BENTO_PWA === true;
+    const PREFIX = 'bentoShortcuts.v1.';
+    const K_INDEX = PREFIX + 'index';
+    const K_ORDER = PREFIX + 'order';
+    const K_ITEM = function (id) { return PREFIX + 'item.' + id; };
+    const K_ENABLED = function (id) { return PREFIX + 'enabled.' + id; };
+    const K_DELETED = function (id) { return PREFIX + 'deleted.' + id; };
+    const K_TIMER = 'bentoShortcuts.session.timer';
+    const BASE_TITLE = 'بنتو شورتکات';
+
+    const SIZES = ['1x1', '2x1', '2x2'];
+    const SIZE_OPTIONS = [
+      { id: '1x1', label: 'کوچک', hint: '۱×۱' },
+      { id: '2x1', label: 'عریض', hint: '۲×۱' },
+      { id: '2x2', label: 'بزرگ', hint: '۲×۲' }
+    ];
+    const THEMES = ['ink', 'indigo', 'coral', 'mint', 'sun', 'sky', 'lilac', 'lime', 'cream'];
+    const THEME_LABELS = {
+      ink: 'ذغالی', indigo: 'نیلی', coral: 'مرجانی', mint: 'نعنایی', sun: 'آفتابی',
+      sky: 'آسمانی', lilac: 'یاسی', lime: 'لیمویی', cream: 'سفید'
+    };
+    const THEME_SAMPLE = {
+      ink: '#17181D', indigo: '#4F46E5', coral: '#FF6B5E', mint: '#A7EFC8',
+      sun: '#FFD96A', sky: '#9BD8FF', lilac: '#D8C7FF', lime: '#D9FF69', cream: '#FFFFFF'
+    };
+    const ACTION_TYPES = [
+      { type: 'copy', label: 'کپی متن' },
+      { type: 'open', label: 'باز کردن لینک / اپ' },
+      { type: 'call', label: 'تماس تلفنی' },
+      { type: 'sms', label: 'پیامک' },
+      { type: 'whatsapp', label: 'واتساپ' },
+      { type: 'timer', label: 'شروع تایمر' },
+      { type: 'webhook', label: 'وب‌هوک / API' },
+      { type: 'share', label: 'اشتراک‌گذاری' },
+      { type: 'speak', label: 'خواندن با صدا' },
+      { type: 'location', label: 'گرفتن موقعیت' }
+    ];
+    const ACTION_LABEL = {};
+    ACTION_TYPES.forEach(function (item) { ACTION_LABEL[item.type] = item.label; });
+    const STEP_LABELS = {
+      copy: 'کپی متن در کلیپ‌بورد', open: 'باز کردن لینک یا اپلیکیشن', call: 'باز کردن شماره‌گیر',
+      sms: 'باز کردن پیامک آماده', whatsapp: 'باز کردن واتساپ', timer: 'شروع تایمر',
+      webhook: 'ارسال درخواست وب‌هوک', share: 'اشتراک‌گذاری', speak: 'خواندن متن با صدا', location: 'گرفتن موقعیت مکانی'
+    };
+
+    const ICONS = {
+      bolt: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/>',
+      timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6M12 2v3"/>',
+      webhook: '<circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="8" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M8 6.8c3-.6 6-.2 8.5 1.2M7 8c1 3.5 2.5 6.5 5 8M16.5 10c-.8 2.7-2 5-4 6.5"/>',
+      shield: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
+      book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/>',
+      card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',
+      chat: '<path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-5 4v-4a2 2 0 0 1-2-2V7Z"/>',
+      share: '<circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="m8 11 8-4M8 13l8 4"/>',
+      speaker: '<path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
+      globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/>',
+      phone: '<path d="M5 4h4l2 5-2.5 1.5a13 13 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/>',
+      star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"/>',
+      sliders: '<path d="M4 7h8M16 7h4M4 17h2M10 17h10"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      close: '<path d="m6 6 12 12M18 6 6 18"/>',
+      check: '<path d="m5 12 4.5 4.5L19 7"/>',
+      play: '<path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor" stroke="none"/>',
+      pause: '<path d="M8 5v14M16 5v14"/>',
+      reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
+      trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+      edit: '<path d="M4 20h4l11-11-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
+      chevronLeft: '<path d="m15 6-6 6 6 6"/>',
+      chevronRight: '<path d="m9 6 6 6-6 6"/>',
+      chevronUp: '<path d="m6 15 6-6 6 6"/>',
+      chevronDown: '<path d="m6 9 6 6 6-6"/>',
+      arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+      external: '<path d="M14 4h6v6M20 4l-9 9M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>',
+      grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'
+    };
+    const ICON_PICKER = ['bolt', 'timer', 'webhook', 'shield', 'book', 'card', 'chat', 'share', 'speaker', 'globe', 'phone', 'star'];
+    const ICON_LABELS = {
+      bolt: 'برق', timer: 'تایمر', webhook: 'وب‌هوک', shield: 'سپر', book: 'کتاب', card: 'کارت',
+      chat: 'گفتگو', share: 'اشتراک', speaker: 'بلندگو', globe: 'وب', phone: 'تلفن', star: 'ستاره'
+    };
+    const EMOJI_PICKER = ['⚡', '⏱️', '📚', '💳', '💬', '🚀', '📍', '🎯'];
+
+    const BUILTINS = [
+      {
+        id: 'focus', title: 'حالت تمرکز', subtitle: '۲۵ دقیقه بی‌مزاحمت', icon: 'bolt', size: '2x2', theme: 'ink',
+        actions: [{ type: 'timer', minutes: 25, label: 'حالت تمرکز' }]
+      },
+      {
+        id: 'webhook', title: 'وب‌هوک هوشمند', subtitle: 'تست اتصال API', icon: 'webhook', size: '2x1', theme: 'coral',
+        actions: [{ type: 'webhook', url: 'https://httpbin.org/post', method: 'POST', body: '{"source":"Bento Shortcuts","message":"سلام از بنتو"}', headers: '', noCors: false }]
+      },
+      {
+        id: 'sos', title: 'کمک سریع', subtitle: 'موقعیت + پیامک', icon: 'shield', size: '2x1', theme: 'mint',
+        actions: [
+          { type: 'location' },
+          { type: 'sms', phone: '', text: 'سلام، به کمک نیاز دارم. موقعیتم: {{location}}' }
+        ]
+      },
+      {
+        id: 'study', title: 'مطالعه شبانه', subtitle: '۲۰ دقیقه تمرکز', icon: 'book', size: '1x1', theme: 'sky',
+        actions: [
+          { type: 'timer', minutes: 20, label: 'مطالعه شبانه' },
+          { type: 'speak', text: 'وقت مطالعه است. گوشی را کنار بگذار و شروع کن.' }
+        ]
+      },
+      {
+        id: 'card', title: 'کپی شماره کارت', subtitle: 'برای کپی، ویرایش کن', icon: 'card', size: '1x1', theme: 'sun',
+        actions: [{ type: 'copy', text: '', requiredEdit: true }]
+      },
+      {
+        id: 'whatsapp', title: 'واتساپ سریع', subtitle: 'پیام بدون مخاطب', icon: 'chat', size: '1x1', theme: 'lime',
+        actions: [{ type: 'whatsapp', phone: '', text: 'سلام 👋' }]
+      },
+      {
+        id: 'share', title: 'اشتراک‌گذاری سریع', subtitle: 'متن آماده', icon: 'share', size: '1x1', theme: 'lilac',
+        actions: [{ type: 'share', text: 'سلام! این یک پیام آزمایشی از بنتو شورتکات است.' }]
+      },
+      {
+        id: 'rest', title: 'یک نفس عمیق', subtitle: 'پیام صوتی کوتاه', icon: 'speaker', size: '2x1', theme: 'cream',
+        actions: [{ type: 'speak', text: 'یک نفس عمیق بکش. چند ثانیه به خودت وقت بده.' }]
+      }
+    ];
+    const BUILTIN_MAP = new Map(BUILTINS.map(function (item) { return [item.id, item]; }));
+
+    const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+    const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
+    function toFa(value) {
+      return String(value).replace(/[0-9]/g, function (d) { return FA_DIGITS[Number(d)]; });
+    }
+    function normalizeDigits(value) {
+      return String(value === null || value === undefined ? '' : value)
+        .replace(/[۰-۹]/g, function (d) { return String(FA_DIGITS.indexOf(d)); })
+        .replace(/[٠-٩]/g, function (d) { return String(AR_DIGITS.indexOf(d)); });
+    }
+    const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    function esc(value) {
+      return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (ch) { return ESC_MAP[ch]; });
+    }
+    function clampNumber(value, min, max, fallback) {
+      const n = Number(normalizeDigits(value));
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
+    }
+    function formatTime(totalSeconds) {
+      const s = Math.max(0, Math.ceil(Number(totalSeconds) || 0));
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return toFa(String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0'));
+    }
+    function icon(name, cls) {
+      return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.bolt) + '</svg>';
+    }
+    function iconMarkup(value) {
+      const key = String(value || 'bolt');
+      if (ICONS[key]) return icon(key);
+      return '<span class="tile-emoji" aria-hidden="true">' + esc(key || '⚡') + '</span>';
+    }
+    function deepClone(value) { return JSON.parse(JSON.stringify(value)); }
+
+    /* ----------------------------- Storage ----------------------------- */
+    const mem = new Map();
+    let storageWarned = false;
+    function storageWarn() {
+      if (storageWarned) return;
+      storageWarned = true;
+      setTimeout(function () {
+        showToast('ذخیره‌سازی دائمی در این حالت در دسترس نیست؛ تغییرات تا بستن صفحه می‌ماند.', 'error');
+      }, 30);
+    }
+    function readRaw(key) {
+      try {
+        const v = localStorage.getItem(key);
+        if (v !== null) return v;
+        return mem.has(key) ? mem.get(key) : null;
+      } catch (e) {
+        storageWarn();
+        return mem.has(key) ? mem.get(key) : null;
+      }
+    }
+    function writeRaw(key, value) {
+      const text = String(value);
+      mem.set(key, text);
+      try { localStorage.setItem(key, text); } catch (e) { storageWarn(); }
+    }
+    function removeRaw(key) {
+      mem.delete(key);
+      try { localStorage.removeItem(key); } catch (e) { storageWarn(); }
+    }
+    function readJSON(key, fallback) {
+      const raw = readRaw(key);
+      if (raw === null || raw === undefined) return fallback;
+      try { return JSON.parse(raw); } catch (e) { return fallback; }
+    }
+    function writeJSON(key, value) { writeRaw(key, JSON.stringify(value)); }
+    function readSession(key) {
+      try { return sessionStorage.getItem(key); } catch (e) { return null; }
+    }
+    function writeSession(key, value) {
+      try { sessionStorage.setItem(key, value); } catch (e) { /* memory state still works */ }
+    }
+    function removeSession(key) {
+      try { sessionStorage.removeItem(key); } catch (e) { /* ignore */ }
+    }
+
+    /* --------------------------- Shortcut data -------------------------- */
+    function defaultAction(type) {
+      switch (type) {
+        case 'copy': return { type: 'copy', text: '' };
+        case 'open': return { type: 'open', url: '' };
+        case 'call': return { type: 'call', phone: '' };
+        case 'sms': return { type: 'sms', phone: '', text: '' };
+        case 'whatsapp': return { type: 'whatsapp', phone: '', text: '' };
+        case 'timer': return { type: 'timer', minutes: 25, label: '' };
+        case 'webhook': return { type: 'webhook', url: '', method: 'POST', body: '{"message":"سلام از بنتو"}', headers: '', noCors: false };
+        case 'share': return { type: 'share', text: '' };
+        case 'speak': return { type: 'speak', text: '' };
+        case 'location': return { type: 'location' };
+        default: return { type: 'copy', text: '' };
+      }
+    }
+    function cleanAction(raw) {
+      if (!raw || typeof raw !== 'object' || !ACTION_LABEL[raw.type]) return null;
+      const a = defaultAction(raw.type);
+      if (raw.type === 'copy' || raw.type === 'share' || raw.type === 'speak') {
+        a.text = String(raw.text === null || raw.text === undefined ? '' : raw.text);
+        if (raw.type === 'copy' && raw.requiredEdit) a.requiredEdit = true;
+      }
+      if (raw.type === 'open') a.url = String(raw.url || '');
+      if (raw.type === 'call') a.phone = String(raw.phone || '');
+      if (raw.type === 'sms' || raw.type === 'whatsapp') {
+        a.phone = String(raw.phone || '');
+        a.text = String(raw.text === null || raw.text === undefined ? '' : raw.text);
+      }
+      if (raw.type === 'timer') {
+        a.minutes = Math.round(clampNumber(raw.minutes === undefined ? 25 : raw.minutes, 1, 180, 25));
+        a.label = String(raw.label || '');
+      }
+      if (raw.type === 'webhook') {
+        a.url = String(raw.url || '');
+        a.method = ['GET', 'POST', 'PUT', 'PATCH'].indexOf(raw.method) >= 0 ? raw.method : 'POST';
+        a.body = typeof raw.body === 'string' ? raw.body : (raw.body ? JSON.stringify(raw.body) : '');
+        a.headers = typeof raw.headers === 'string' ? raw.headers : (raw.headers ? JSON.stringify(raw.headers) : '');
+        a.noCors = !!raw.noCors;
+      }
+      return a;
+    }
+    function cleanItem(raw, id) {
+      if (!raw || typeof raw !== 'object') return null;
+      const title = String(raw.title || '').trim().slice(0, 32);
+      if (!title) return null;
+      const actions = Array.isArray(raw.actions) ? raw.actions.slice(0, 12).map(cleanAction).filter(Boolean) : [];
+      if (!actions.length) return null;
+      return {
+        id: id,
+        title: title,
+        subtitle: String(raw.subtitle || '').trim().slice(0, 44),
+        icon: String(raw.icon || 'bolt').slice(0, 12),
+        size: SIZES.indexOf(raw.size) >= 0 ? raw.size : '1x1',
+        theme: THEMES.indexOf(raw.theme) >= 0 ? raw.theme : 'indigo',
+        actions: actions
+      };
+    }
+    function loadItems() {
+      const rawOrder = readJSON(K_ORDER, null);
+      const order = Array.isArray(rawOrder) ? rawOrder : [];
+      const rawIndex = readJSON(K_INDEX, null);
+      const index = Array.isArray(rawIndex) ? rawIndex.filter(function (id) { return typeof id === 'string' && !BUILTIN_MAP.has(id); }) : [];
+      const ids = [];
+      const seen = new Set();
+      function push(id) {
+        if (typeof id !== 'string' || seen.has(id)) return;
+        if (!BUILTIN_MAP.has(id) && index.indexOf(id) < 0) return;
+        seen.add(id);
+        ids.push(id);
+      }
+      order.forEach(push);
+      BUILTINS.forEach(function (b) { push(b.id); });
+      index.forEach(push);
+      const out = [];
+      ids.forEach(function (id) {
+        if (readRaw(K_DELETED(id)) === '1') return;
+        let item = null;
+        const raw = readRaw(K_ITEM(id));
+        if (raw) {
+          try { item = cleanItem(JSON.parse(raw), id); } catch (e) { item = null; }
+        }
+        if (!item && BUILTIN_MAP.has(id)) item = deepClone(BUILTIN_MAP.get(id));
+        if (!item) return;
+        item.id = id;
+        item.enabled = readRaw(K_ENABLED(id)) !== '0';
+        item.isBuiltin = BUILTIN_MAP.has(id);
+        out.push(item);
+      });
+      return out;
+    }
+
+    // DOM references (the script sits at the end of the body).
+    function $(id) { return document.getElementById(id); }
+    const grid = $('bentoGrid');
+    const statusLine = $('statusLine');
+    const arrangeBtn = $('arrangeBtn');
+    const arrangeBar = $('arrangeBar');
+    const resetAllBtn = $('resetAllBtn');
+    const installBtn = $('installBtn');
+    const importBtn = $('importBtn');
+    const runPanel = $('runPanel');
+    const runClose = $('runClose');
+    const runEyebrow = $('runEyebrow');
+    const runTitle = $('runTitle');
+    const runSteps = $('runSteps');
+    const runExtra = $('runExtra');
+    const timerDock = $('timerDock');
+    const dockLabel = $('dockLabel');
+    const dockTime = $('dockTime');
+    const dockToggle = $('dockToggle');
+    const dockStop = $('dockStop');
+    const toastRegion = $('toastRegion');
+    const sheetBackdrop = $('sheetBackdrop');
+    const builderSheet = $('builderSheet');
+    const manageSheet = $('manageSheet');
+    const importSheet = $('importSheet');
+    const importBody = $('importBody');
+    const copySheet = $('copySheet');
+    const builderForm = $('builderForm');
+    const builderHeading = $('builderHeading');
+    const fTitle = $('fTitle');
+    const fSubtitle = $('fSubtitle');
+    const fEmoji = $('fEmoji');
+    const iconPicker = $('iconPicker');
+    const sizePicker = $('sizePicker');
+    const themePicker = $('themePicker');
+    const actionList = $('actionList');
+    const addActionBtn = $('addActionBtn');
+    const deleteShortcutBtn = $('deleteShortcutBtn');
+    const builderError = $('builderError');
+    const saveBuilderBtn = $('saveBuilderBtn');
+    const manageBody = $('manageBody');
+    const copyFallbackText = $('copyFallbackText');
+    const copySelectBtn = $('copySelectBtn');
+    const nativeLink = $('nativeLink');
+
+    let items = [];
+    let arrangeMode = false;
+    let manageId = null;
+    let manageDeleteArmed = false;
+    let activeSheet = null;
+    let lastFocused = null;
+    let activeTimer = null;
+    let tickerId = null;
+    let doneAutoTimer = null;
+    let isRunning = false;
+    let runStepEls = [];
+    let runHideTimer = null;
+    let draft = null;
+    let builderDeleteArmed = false;
+    let resetAllArmed = false;
+    let deferredInstallPrompt = null;
+    let pendingImport = null;
+
+    /* ------------------------------ Toasts ------------------------------ */
+    function showToast(message, tone) {
+      const el = document.createElement('div');
+      el.className = 'toast' + (tone ? ' ' + tone : '');
+      el.textContent = message;
+      toastRegion.appendChild(el);
+      while (toastRegion.children.length > 3) toastRegion.firstElementChild.remove();
+      const life = tone === 'error' ? 4600 : 2900;
+      setTimeout(function () {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(function () { el.remove(); }, 220);
+      }, life);
+    }
+
+    /* ------------------------------ Tiles ------------------------------- */
+    function summaryText(item) {
+      if (item.subtitle) return item.subtitle;
+      if (item.actions.length > 1) return toFa(item.actions.length) + ' اکشن پشت‌سرهم';
+      return ACTION_LABEL[item.actions[0].type] || 'اکشن';
+    }
+    function getTimerMeta(item) {
+      const action = item && item.actions ? item.actions.find(function (a) { return a.type === 'timer'; }) : null;
+      const minutes = Math.round(clampNumber(action ? action.minutes : 25, 1, 180, 25));
+      const label = String((action && action.label) || (item && item.title) || 'تایمر').trim() || 'تایمر';
+      return { minutes: minutes, label: label };
+    }
+    function renderTile(item) {
+      const size = SIZES.indexOf(item.size) >= 0 ? item.size : '1x1';
+      const theme = THEMES.indexOf(item.theme) >= 0 ? item.theme : 'indigo';
+      const timerOnly = item.actions.length === 1 && item.actions[0].type === 'timer';
+      const disabled = !item.enabled;
+      const classes = ['tile', 'tile-' + size, 'theme-' + theme, timerOnly ? 'timer-tile' : '', arrangeMode && disabled ? 'is-disabled' : ''].filter(Boolean).join(' ');
+      const label = esc(item.title + (item.subtitle ? ' — ' + item.subtitle : ''));
+      const disabledBadge = arrangeMode && disabled ? '<span class="tile-state">غیرفعال</span>' : '';
+      if (timerOnly) {
+        const meta = getTimerMeta(item);
+        const tab = arrangeMode ? ' tabindex="-1"' : '';
+        const presets = [5, 15, 25, 45].map(function (m) {
+          return '<button type="button" data-timer-preset="' + m + '" aria-label="' + esc(toFa(m) + ' دقیقه') + '"' + tab + '>' + toFa(m) + '</button>';
+        }).join('');
+        const roleAttrs = arrangeMode ? 'role="button" tabindex="0"' : 'role="group"';
+        return '<article class="' + classes + '" data-id="' + esc(item.id) + '" data-timer-id="' + esc(item.id) + '" ' + roleAttrs + ' aria-label="' + label + ' — تایمر">' +
+          '<div class="timer-tile-head">' +
+            '<span class="tile-icon">' + iconMarkup(item.icon) + '</span>' +
+            '<div class="timer-title"><h3>' + esc(item.title) + '</h3><p>' + esc(item.subtitle || 'تایمر تمرکز') + '</p></div>' +
+          '</div>' +
+          '<button type="button" class="timer-ring" data-timer-toggle aria-label="شروع یا مکث تایمر"' + tab + '>' +
+            '<svg class="timer-ring-svg" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-progress" cx="60" cy="60" r="52"/></svg>' +
+            '<span class="timer-readout" data-timer-readout>' + formatTime(meta.minutes * 60) + '</span>' +
+            '<span class="timer-state" data-timer-state>آماده</span>' +
+          '</button>' +
+          '<div class="timer-controls">' +
+            '<button type="button" class="timer-btn solid" data-timer-toggle data-timer-label' + tab + '>شروع</button>' +
+            '<button type="button" class="timer-btn quiet" data-timer-reset aria-label="بازنشانی تایمر" disabled' + tab + '>' + icon('reset') + '</button>' +
+          '</div>' +
+          '<div class="timer-presets" data-timer-presets>' + presets + '</div>' +
+          disabledBadge +
+        '</article>';
+      }
+      const corner = size === '1x1' ? '' : '<span class="tile-corner" aria-hidden="true">' + icon('arrowLeft') + '</span>';
+      return '<article class="' + classes + '" data-id="' + esc(item.id) + '" role="button" tabindex="0" aria-label="' + label + '">' +
+        '<div class="tile-top"><span class="tile-icon">' + iconMarkup(item.icon) + '</span></div>' +
+        '<div class="tile-copy"><h3>' + esc(item.title) + '</h3><p>' + esc(summaryText(item)) + '</p></div>' +
+        corner + disabledBadge +
+      '</article>';
+    }
+    function renderEmpty(hasShortcuts) {
+      if (hasShortcuts) {
+        return '<div class="empty-state"><span class="empty-icon">' + icon('sliders') + '</span><strong>شورتکات فعالی نداری</strong><p>از حالت چیدمان فعالش کن یا یک شورتکات تازه بساز.</p><button type="button" class="mini-btn accent" data-empty-arrange>باز کردن چیدمان</button></div>';
+      }
+      return '<div class="empty-state"><span class="empty-icon">' + icon('plus') + '</span><strong>هنوز شورتکاتی نداری</strong><p>اولین شورتکات یک‌لمسی‌ات را بساز.</p><button type="button" class="mini-btn accent" data-empty-add>ساخت شورتکات</button></div>';
+    }
+    function renderAll() {
+      items = loadItems();
+      const visible = arrangeMode ? items : items.filter(function (item) { return item.enabled; });
+      const enabledCount = items.filter(function (item) { return item.enabled; }).length;
+      statusLine.textContent = items.length
+        ? toFa(enabledCount) + ' شورتکات فعال' + (items.length > enabledCount ? ' از ' + toFa(items.length) : '')
+        : 'آمادهٔ ساختن اولین شورتکات';
+      arrangeBar.hidden = !arrangeMode;
+      arrangeBtn.classList.toggle('is-on', arrangeMode);
+      arrangeBtn.setAttribute('aria-pressed', arrangeMode ? 'true' : 'false');
+      arrangeBtn.setAttribute('aria-label', arrangeMode ? 'پایان چیدمان' : 'حالت چیدمان');
+      arrangeBtn.innerHTML = arrangeMode ? icon('check') : icon('sliders');
+      grid.classList.toggle('arranging', arrangeMode);
+      let html = visible.map(renderTile).join('');
+      if (!visible.length) html += renderEmpty(items.length > 0);
+      html += '<button type="button" class="tile-add" data-add-tile><span class="add-plus">' + icon('plus') + '</span><span>' + (arrangeMode ? 'شورتکات جدید' : 'افزودن شورتکات') + '</span></button>';
+      grid.innerHTML = html;
+      updateTimerUI();
+    }
+
+    /* ------------------------------ Timer ------------------------------- */
+    let audioContext = null;
+    function ensureAudio() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try {
+        if (!audioContext) audioContext = new AC();
+        if (audioContext.state === 'suspended') audioContext.resume().catch(function () {});
+        return audioContext;
+      } catch (e) { return null; }
+    }
+    function playChime() {
+      const ctx = ensureAudio();
+      if (!ctx) return false;
+      function run() {
+        try {
+          const start = ctx.currentTime + 0.02;
+          [659.25, 880, 1046.5].forEach(function (freq, i) {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            const t0 = start + i * 0.28;
+            const t1 = t0 + 0.46;
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.exponentialRampToValueAtTime(0.22, t0 + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t1);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t1 + 0.03);
+          });
+        } catch (e) { /* silent fallback: in-page toast still shows */ }
+      }
+      try {
+        if (ctx.state === 'suspended') ctx.resume().then(run).catch(function () {});
+        else run();
+      } catch (e) { /* ignore */ }
+      try { if (navigator.vibrate) navigator.vibrate([160, 80, 160, 80, 220]); } catch (e) { /* ignore */ }
+      return true;
+    }
+    function askNotificationPermission() {
+      try {
+        if ('Notification' in window && Notification.permission === 'default') {
+          const result = Notification.requestPermission();
+          if (result && typeof result.catch === 'function') result.catch(function () {});
+        }
+      } catch (e) { /* not available in this webview */ }
+    }
+    function saveTimerState() {
+      if (!activeTimer) { removeSession(K_TIMER); return; }
+      writeSession(K_TIMER, JSON.stringify(activeTimer));
+    }
+    function loadTimerState() {
+      const raw = readSession(K_TIMER);
+      if (!raw) return;
+      let saved = null;
+      try { saved = JSON.parse(raw); } catch (e) { saved = null; }
+      if (!saved || typeof saved !== 'object') return;
+      const total = Number(saved.totalSec);
+      if (!Number.isFinite(total) || total <= 0) return;
+      activeTimer = {
+        running: !!saved.running,
+        endsAt: Number(saved.endsAt) || 0,
+        remaining: Number(saved.remaining) || 0,
+        totalSec: total,
+        label: String(saved.label || 'تایمر'),
+        itemId: String(saved.itemId || ''),
+        done: !!saved.done
+      };
+      if (activeTimer.running && activeTimer.endsAt <= Date.now()) {
+        activeTimer.running = false;
+        activeTimer.done = true;
+        activeTimer.remaining = 0;
+        activeTimer.endsAt = 0;
+        saveTimerState();
+        scheduleDoneDismiss(8000);
+        setTimeout(function () { showToast('تایمر وقتی برگشتی تمام شده بود.'); }, 250);
+      } else if (activeTimer.running) {
+        ensureTicker();
+      } else if (activeTimer.done) {
+        scheduleDoneDismiss(8000);
+      }
+    }
+    function ensureTicker() {
+      if (!tickerId) tickerId = setInterval(timerTick, 300);
+    }
+    function timerTick() {
+      if (!activeTimer || !activeTimer.running) return;
+      if (activeTimer.endsAt - Date.now() <= 0) finishTimer();
+      else updateTimerUI();
+    }
+    function scheduleDoneDismiss(ms) {
+      clearTimeout(doneAutoTimer);
+      doneAutoTimer = setTimeout(function () {
+        if (activeTimer && activeTimer.done) {
+          activeTimer = null;
+          saveTimerState();
+          updateTimerUI();
+        }
+      }, ms);
+    }
+    function startTimer(minutes, label, itemId) {
+      const mins = Math.round(clampNumber(minutes, 1, 180, 25));
+      const totalSec = mins * 60;
+      activeTimer = {
+        running: true,
+        endsAt: Date.now() + totalSec * 1000,
+        remaining: totalSec,
+        totalSec: totalSec,
+        label: String(label || 'تایمر'),
+        itemId: String(itemId || 'quick'),
+        done: false
+      };
+      clearTimeout(doneAutoTimer);
+      saveTimerState();
+      ensureAudio();
+      askNotificationPermission();
+      ensureTicker();
+      updateTimerUI();
+    }
+    function pauseTimer() {
+      if (!activeTimer || !activeTimer.running) return;
+      activeTimer.remaining = Math.max(0, (activeTimer.endsAt - Date.now()) / 1000);
+      if (activeTimer.remaining <= 0.05) { finishTimer(); return; }
+      activeTimer.running = false;
+      activeTimer.endsAt = 0;
+      saveTimerState();
+      updateTimerUI();
+    }
+    function resumeTimer() {
+      if (!activeTimer || activeTimer.running || activeTimer.done) return;
+      const remaining = Number(activeTimer.remaining) || 0;
+      if (remaining <= 0.05) {
+        startTimer(Math.max(1, Math.round((activeTimer.totalSec || 1500) / 60)), activeTimer.label, activeTimer.itemId);
+        return;
+      }
+      activeTimer.running = true;
+      activeTimer.endsAt = Date.now() + remaining * 1000;
+      saveTimerState();
+      ensureAudio();
+      ensureTicker();
+      updateTimerUI();
+    }
+    function notifyTimerDone(label) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png', tag: 'bento-timer' };
+      if (IS_PWA && navigator.serviceWorker && navigator.serviceWorker.ready) {
+        try {
+          navigator.serviceWorker.ready.then(function (registration) {
+            if (registration && typeof registration.showNotification === 'function') {
+              registration.showNotification('تایمر تمام شد', payload).catch(function () {});
+            }
+          }).catch(function () {});
+          return;
+        } catch (e) { /* fall through to the classic constructor */ }
+      }
+      try {
+        new Notification('تایمر تمام شد', payload);
+      } catch (e) { /* constructor is blocked in some Android webviews; the in-page toast still shows */ }
+    }
+    function finishTimer() {
+      if (!activeTimer || activeTimer.done) return;
+      activeTimer.running = false;
+      activeTimer.done = true;
+      activeTimer.remaining = 0;
+      activeTimer.endsAt = 0;
+      saveTimerState();
+      playChime();
+      notifyTimerDone(activeTimer.label || 'وقت تمام شد');
+      updateTimerUI();
+      showToast('⏰ ' + (activeTimer.label || 'تایمر') + ' تمام شد', 'success');
+      scheduleDoneDismiss(20000);
+    }
+    function resetTimer(itemId, silent) {
+      if (!activeTimer) return;
+      if (itemId && activeTimer.itemId !== itemId) return;
+      clearTimeout(doneAutoTimer);
+      activeTimer = null;
+      saveTimerState();
+      updateTimerUI();
+      if (!silent) showToast('تایمر متوقف شد');
+    }
+    function toggleTimerForItem(item) {
+      const meta = getTimerMeta(item);
+      if (activeTimer && activeTimer.itemId === item.id && !activeTimer.done) {
+        if (activeTimer.running) pauseTimer();
+        else resumeTimer();
+        return;
+      }
+      if (activeTimer && activeTimer.running && activeTimer.itemId !== item.id) showToast('تایمر قبلی جایگزین شد.');
+      startTimer(meta.minutes, meta.label, item.id);
+    }
+    function updateTimerDock() {
+      if (!activeTimer) { timerDock.hidden = true; return; }
+      timerDock.hidden = false;
+      const done = !!activeTimer.done;
+      const running = !!activeTimer.running;
+      const seconds = done ? 0 : (running ? Math.max(0, (activeTimer.endsAt - Date.now()) / 1000) : (Number(activeTimer.remaining) || 0));
+      dockTime.textContent = formatTime(seconds);
+      dockLabel.textContent = done ? ((activeTimer.label || 'تایمر') + ' تمام شد') : (activeTimer.label || 'تایمر');
+      dockToggle.innerHTML = icon(running ? 'pause' : 'play');
+      dockToggle.setAttribute('aria-label', done ? 'شروع دوباره' : (running ? 'مکث تایمر' : 'ادامه تایمر'));
+    }
+    function updateDocumentTitle() {
+      if (activeTimer && activeTimer.running) {
+        document.title = formatTime(Math.max(0, (activeTimer.endsAt - Date.now()) / 1000)) + ' · ' + BASE_TITLE;
+      } else {
+        document.title = BASE_TITLE;
+      }
+    }
+    function updateTimerUI() {
+      document.querySelectorAll('.timer-tile').forEach(function (tileEl) {
+        const item = items.find(function (x) { return x.id === tileEl.dataset.id; });
+        if (!item) return;
+        if (!(item.actions.length === 1 && item.actions[0].type === 'timer')) return;
+        const meta = getTimerMeta(item);
+        let seconds = meta.minutes * 60;
+        let total = meta.minutes * 60;
+        let totalMin = meta.minutes;
+        let progress = 1;
+        let state = 'آماده';
+        let button = 'شروع';
+        const mine = activeTimer && activeTimer.itemId === item.id;
+        if (mine) {
+          total = activeTimer.totalSec || total;
+          totalMin = Math.max(1, Math.round(total / 60));
+          if (activeTimer.done) {
+            seconds = 0; progress = 0; state = 'تمام شد'; button = 'دوباره';
+          } else {
+            seconds = activeTimer.running ? Math.max(0, (activeTimer.endsAt - Date.now()) / 1000) : (Number(activeTimer.remaining) || 0);
+            progress = total > 0 ? Math.min(1, Math.max(0, seconds / total)) : 0;
+            state = activeTimer.running ? 'در حال اجرا' : 'مکث';
+            button = activeTimer.running ? 'مکث' : 'ادامه';
+          }
+        }
+        const readout = tileEl.querySelector('[data-timer-readout]');
+        if (readout) readout.textContent = formatTime(seconds);
+        const stateEl = tileEl.querySelector('[data-timer-state]');
+        if (stateEl) stateEl.textContent = state;
+        tileEl.querySelectorAll('[data-timer-label]').forEach(function (btn) { btn.textContent = button; });
+        tileEl.querySelectorAll('.timer-ring').forEach(function (btn) { btn.setAttribute('aria-label', button + ' تایمر ' + item.title); });
+        const ring = tileEl.querySelector('.ring-progress');
+        if (ring) {
+          const circumference = 2 * Math.PI * 52;
+          ring.style.strokeDasharray = String(circumference);
+          ring.style.strokeDashoffset = String(circumference * (1 - progress));
+        }
+        const resetBtn = tileEl.querySelector('[data-timer-reset]');
+        if (resetBtn) resetBtn.disabled = !mine;
+        tileEl.classList.toggle('is-done', !!(mine && activeTimer.done));
+        tileEl.querySelectorAll('[data-timer-preset]').forEach(function (btn) {
+          btn.setAttribute('aria-pressed', Number(btn.dataset.timerPreset) === totalMin ? 'true' : 'false');
+        });
+      });
+      updateTimerDock();
+      updateDocumentTitle();
+    }
+
+    /* ------------------------------- Sheets ------------------------------ */
+    function openSheet(sheet) {
+      if (!activeSheet) {
+        const focused = document.activeElement;
+        lastFocused = focused && focused !== document.body ? focused : null;
+      } else if (activeSheet !== sheet) {
+        activeSheet.hidden = true;
+      }
+      activeSheet = sheet;
+      sheet.hidden = false;
+      sheetBackdrop.hidden = false;
+      document.body.classList.add('sheet-open');
+    }
+    function closeSheets() {
+      [builderSheet, manageSheet, importSheet, copySheet].forEach(function (sheet) { sheet.hidden = true; });
+      sheetBackdrop.hidden = true;
+      document.body.classList.remove('sheet-open');
+      if (activeSheet === manageSheet) { manageId = null; manageDeleteArmed = false; }
+      if (activeSheet === builderSheet) { draft = null; builderDeleteArmed = false; }
+      if (activeSheet === importSheet) pendingImport = null;
+      activeSheet = null;
+      if (lastFocused && document.contains(lastFocused)) {
+        try { lastFocused.focus({ preventScroll: true }); } catch (e) { try { lastFocused.focus(); } catch (e2) {} }
+      }
+      lastFocused = null;
+    }
+
+    /* ------------------------------ Builder ------------------------------ */
+    function actionField(label, control) {
+      return '<label class="action-field"><span>' + label + '</span>' + control + '</label>';
+    }
+    function actionInput(field, value, type, placeholder, extra) {
+      return '<input type="' + (type || 'text') + '" data-field="' + field + '" value="' + esc(value === null || value === undefined ? '' : value) + '" placeholder="' + esc(placeholder || '') + '" ' + (extra || '') + '>';
+    }
+    function actionTextarea(field, value, placeholder) {
+      return '<textarea data-field="' + field + '" placeholder="' + esc(placeholder || '') + '">' + esc(value === null || value === undefined ? '' : value) + '</textarea>';
+    }
+    function renderActionFields(a) {
+      switch (a.type) {
+        case 'copy':
+          return actionField('متن برای کپی', actionTextarea('text', a.text, 'مثلاً شماره کارت، آدرس یا یک متن آماده...'));
+        case 'open':
+          return actionField('نشانی وب یا اپلیکیشن', actionInput('url', a.url, 'text', 'https://example.com یا tg://...', 'class="ltr" inputmode="url"'));
+        case 'call':
+          return actionField('شماره تماس', actionInput('phone', a.phone, 'tel', '+98 912 123 4567', 'class="ltr" inputmode="tel"'));
+        case 'sms':
+          return actionField('شماره (خالی = انتخاب مخاطب در اپ پیامک)', actionInput('phone', a.phone, 'tel', '+98 912 123 4567', 'class="ltr" inputmode="tel"')) +
+            actionField('متن پیامک', actionTextarea('text', a.text, 'متن پیامک...'));
+        case 'whatsapp':
+          return actionField('شماره واتساپ (خالی = انتخاب مخاطب)', actionInput('phone', a.phone, 'tel', '+98 912 123 4567', 'class="ltr" inputmode="tel"')) +
+            actionField('متن پیام', actionTextarea('text', a.text, 'سلام 👋'));
+        case 'timer':
+          return actionField('مدت به دقیقه (۱ تا ۱۸۰)', actionInput('minutes', a.minutes, 'number', '25', 'min="1" max="180" step="1" inputmode="numeric"')) +
+            actionField('نام تایمر (اختیاری)', actionInput('label', a.label, 'text', 'مثلاً: تمرکز'));
+        case 'webhook': {
+          let html = actionField('نشانی وب‌هوک', actionInput('url', a.url, 'text', 'https://example.com/hook', 'class="ltr" inputmode="url"'));
+          html += actionField('متد', '<select data-field="method" class="ltr">' + ['GET', 'POST', 'PUT', 'PATCH'].map(function (m) {
+            return '<option value="' + m + '"' + (a.method === m ? ' selected' : '') + '>' + m + '</option>';
+          }).join('') + '</select>');
+          html += actionField('متن درخواست (Body)', actionTextarea('body', a.body, 'برای POST/PUT/PATCH...'));
+          html += '<details class="advanced-fields"><summary>سربرگ‌های سفارشی (JSON، اختیاری)</summary>' + actionField('Headers', actionTextarea('headers', a.headers, '{"Authorization":"Bearer …"}')) + '</details>';
+          if (IS_PWA) {
+            html += '<label class="check-row"><input type="checkbox" data-field="noCors"' + (a.noCors ? ' checked' : '') + '><span>ارسال بدون خواندن پاسخ (برای وب‌هوک‌های بدون CORS؛ فقط GET/POST)</span></label>';
+          }
+          return html;
+        }
+        case 'share':
+          return actionField('متنی که به اشتراک گذاشته می‌شود', actionTextarea('text', a.text, 'متن...'));
+        case 'speak':
+          return actionField('متنی که خوانده می‌شود', actionTextarea('text', a.text, 'متن...'));
+        case 'location':
+          return '<div class="action-info">موقعیت فعلی گرفته می‌شود و لینک نقشه در متغیر <strong>{{location}}</strong> قرار می‌گیرد. اگر اجازه موقعیت ندهی، بقیه اکشن‌ها با متن «موقعیت در دسترس نیست» ادامه پیدا می‌کنند.</div>';
+        default:
+          return '';
+      }
+    }
+    function renderActionCard(a, index, total) {
+      const options = ACTION_TYPES.map(function (t) {
+        return '<option value="' + t.type + '"' + (a.type === t.type ? ' selected' : '') + '>' + t.label + '</option>';
+      }).join('');
+      return '<div class="action-card" data-action-index="' + index + '">' +
+        '<div class="action-head">' +
+          '<select class="action-type" data-field="type" aria-label="نوع اکشن">' + options + '</select>' +
+          '<div class="action-tools">' +
+            '<button type="button" class="tool-btn" data-action-up aria-label="انتقال به بالا"' + (index === 0 ? ' disabled' : '') + '>' + icon('chevronUp') + '</button>' +
+            '<button type="button" class="tool-btn" data-action-down aria-label="انتقال به پایین"' + (index === total - 1 ? ' disabled' : '') + '>' + icon('chevronDown') + '</button>' +
+            '<button type="button" class="tool-btn danger" data-action-remove aria-label="حذف اکشن">' + icon('trash') + '</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="action-fields">' + renderActionFields(a) + '</div>' +
+      '</div>';
+    }
+    function renderActionList() {
+      if (!draft) return;
+      if (!draft.actions.length) {
+        actionList.innerHTML = '<div class="action-info">هنوز اکشنی نداری؛ با دکمه «افزودن اکشن» شروع کن.</div>';
+        return;
+      }
+      actionList.innerHTML = draft.actions.map(function (a, i) { return renderActionCard(a, i, draft.actions.length); }).join('');
+    }
+    function renderIconPicker() {
+      if (!draft) return;
+      const named = ICON_PICKER.map(function (name) {
+        const selected = draft.icon === name;
+        return '<button type="button" class="icon-opt' + (selected ? ' is-selected' : '') + '" data-icon-choice="' + name + '" aria-label="' + esc(ICON_LABELS[name] || name) + '" aria-pressed="' + selected + '">' + icon(name) + '</button>';
+      }).join('');
+      const emojis = EMOJI_PICKER.map(function (e) {
+        const selected = draft.icon === e;
+        return '<button type="button" class="icon-opt emoji-opt' + (selected ? ' is-selected' : '') + '" data-icon-choice="' + e + '" aria-label="ایموجی ' + esc(e) + '" aria-pressed="' + selected + '">' + e + '</button>';
+      }).join('');
+      iconPicker.innerHTML = named + emojis;
+    }
+    function renderSizePicker() {
+      if (!draft) return;
+      sizePicker.innerHTML = SIZE_OPTIONS.map(function (o) {
+        const selected = draft.size === o.id;
+        return '<button type="button" class="size-opt' + (selected ? ' is-selected' : '') + '" data-size-choice="' + o.id + '" aria-pressed="' + selected + '"><span class="vis vis-' + o.id + '"></span><span>' + o.label + ' · ' + o.hint + '</span></button>';
+      }).join('');
+    }
+    function renderThemePicker() {
+      if (!draft) return;
+      themePicker.innerHTML = THEMES.map(function (id) {
+        const selected = draft.theme === id;
+        return '<button type="button" class="swatch' + (selected ? ' is-selected' : '') + '" style="background:' + THEME_SAMPLE[id] + '" data-theme-choice="' + id + '" aria-label="' + esc(THEME_LABELS[id]) + '" title="' + esc(THEME_LABELS[id]) + '" aria-pressed="' + selected + '"></button>';
+      }).join('');
+    }
+    function openBuilder(existing) {
+      let base;
+      if (existing) {
+        base = {
+          id: existing.id || null,
+          title: existing.title || '',
+          subtitle: existing.subtitle || '',
+          icon: existing.icon || 'bolt',
+          size: existing.size || '1x1',
+          theme: existing.theme || 'indigo',
+          actions: deepClone(existing.actions || []),
+          isBuiltin: !!existing.isBuiltin
+        };
+      } else {
+        base = { id: null, title: '', subtitle: '', icon: 'bolt', size: '1x1', theme: 'indigo', actions: [defaultAction('copy')], isBuiltin: false };
+      }
+      closeSheets();
+      disarmResetAll();
+      draft = base;
+      builderDeleteArmed = false;
+      builderHeading.textContent = existing ? 'ویرایش شورتکات' : 'شورتکات جدید';
+      saveBuilderBtn.textContent = existing ? 'ذخیره تغییرات' : 'ساخت شورتکات';
+      deleteShortcutBtn.hidden = !existing;
+      deleteShortcutBtn.textContent = 'حذف';
+      deleteShortcutBtn.classList.remove('is-armed');
+      fTitle.value = draft.title;
+      fSubtitle.value = draft.subtitle;
+      fEmoji.value = ICONS[draft.icon] ? '' : draft.icon;
+      builderError.hidden = true;
+      builderError.textContent = '';
+      renderIconPicker();
+      renderSizePicker();
+      renderThemePicker();
+      renderActionList();
+      const builderBody = builderSheet.querySelector('.sheet-body');
+      if (builderBody) builderBody.scrollTop = 0;
+      openSheet(builderSheet);
+      setTimeout(function () { try { fTitle.focus({ preventScroll: true }); fTitle.select(); } catch (e) {} }, 90);
+    }
+    function showBuilderError(message) {
+      builderError.textContent = message;
+      builderError.hidden = false;
+      try { builderError.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    }
+    function validateActionList(actions) {
+      if (!Array.isArray(actions) || !actions.length) return 'حداقل یک اکشن به شورتکات اضافه کن.';
+      if (actions.length > 12) return 'تعداد اکشن‌ها نباید بیشتر از ۱۲ باشد.';
+      for (let i = 0; i < actions.length; i++) {
+        const a = actions[i];
+        if (!a || !ACTION_LABEL[a.type]) return 'اکشن ' + toFa(i + 1) + ': نوع اکشن پشتیبانی نمی‌شود.';
+        const prefix = 'اکشن ' + toFa(i + 1) + ': ';
+        if (a.type === 'copy' && !String(a.text || '').trim()) return prefix + 'متن کپی را وارد کن.';
+        if (a.type === 'open') {
+          if (!String(a.url || '').trim()) return prefix + 'نشانی وب یا اپلیکیشن را وارد کن.';
+          try { normalizeExternalUrl(a.url); } catch (e) { return prefix + (e.message || 'نشانی معتبر نیست.'); }
+        }
+        if (a.type === 'call') {
+          if (normalizePhone(a.phone).replace(/\D/g, '').length < 3) return prefix + 'شماره تماس معتبر نیست.';
+        }
+        if (a.type === 'sms' || a.type === 'whatsapp') {
+          if (String(a.phone || '').trim() && normalizePhone(a.phone).replace(/\D/g, '').length < 3) return prefix + 'شماره واردشده معتبر نیست.';
+        }
+        if (a.type === 'timer') {
+          const minutes = Number(normalizeDigits(a.minutes));
+          if (!Number.isFinite(minutes) || minutes < 1 || minutes > 180) return prefix + 'مدت تایمر باید بین ۱ تا ۱۸۰ دقیقه باشد.';
+        }
+        if (a.type === 'webhook') {
+          const url = String(a.url || '').trim();
+          if (!/^https?:\/\//i.test(url)) return prefix + 'نشانی وب‌هوک باید با http:// یا https:// شروع شود.';
+          try { new URL(url); } catch (e) { return prefix + 'نشانی وب‌هوک معتبر نیست.'; }
+          if (a.headers && String(a.headers).trim()) {
+            try {
+              const parsed = JSON.parse(a.headers);
+              if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad');
+            } catch (e) { return prefix + 'سربرگ‌ها باید JSON معتبر باشند، مثل {"Authorization":"Bearer …"}'; }
+          }
+        }
+        if ((a.type === 'share' || a.type === 'speak') && !String(a.text || '').trim()) return prefix + 'متن را وارد کن.';
+      }
+      return '';
+    }
+    function validateDraft() {
+      if (!draft) return 'شورتکات پیدا نشد.';
+      const title = fTitle.value.trim();
+      if (!title) return 'برای شورتکات یک عنوان کوتاه بنویس.';
+      if (title.length > 32) return 'عنوان باید حداکثر ۳۲ کاراکتر باشد.';
+      return validateActionList(draft.actions);
+    }
+    function saveBuilder() {
+      if (!draft) return;
+      const title = fTitle.value.trim().slice(0, 32);
+      const subtitle = fSubtitle.value.trim().slice(0, 44);
+      const emoji = fEmoji.value.trim();
+      if (emoji) draft.icon = emoji.slice(0, 8);
+      if (!draft.icon || !String(draft.icon).trim()) draft.icon = 'bolt';
+      draft.title = title;
+      draft.subtitle = subtitle;
+      const problem = validateDraft();
+      if (problem) { showBuilderError(problem); return; }
+      const isNew = !draft.id;
+      const id = draft.id || ('c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7));
+      const actions = draft.actions.map(function (raw) {
+        const a = cleanAction(raw);
+        if (a) delete a.requiredEdit;
+        return a;
+      }).filter(Boolean);
+      writeJSON(K_ITEM(id), { title: title, subtitle: subtitle, icon: draft.icon, size: draft.size, theme: draft.theme, actions: actions });
+      if (!draft.isBuiltin) {
+        const rawIndex = readJSON(K_INDEX, []);
+        const index = Array.isArray(rawIndex) ? rawIndex : [];
+        if (index.indexOf(id) < 0) writeJSON(K_INDEX, index.concat(id));
+      }
+      if (isNew) {
+        const ids = loadItems().map(function (item) { return item.id; });
+        if (ids.indexOf(id) < 0) ids.push(id);
+        writeJSON(K_ORDER, ids);
+      }
+      closeSheets();
+      renderAll();
+      showToast(isNew ? 'شورتکات ساخته شد' : 'تغییرات ذخیره شد', 'success');
+    }
+    /* -------------------------- Export / import -------------------------- */
+    function exportPayload(item) {
+      const problem = validateActionList(item.actions);
+      if (problem) throw new Error(problem);
+      const actions = item.actions.map(function (raw) {
+        const a = cleanAction(raw);
+        if (a) delete a.requiredEdit;
+        return a;
+      }).filter(Boolean);
+      return {
+        app: 'bento-shortcuts',
+        v: 1,
+        shortcut: {
+          title: item.title,
+          subtitle: item.subtitle || '',
+          icon: item.icon || 'bolt',
+          size: item.size || '1x1',
+          theme: item.theme || 'indigo',
+          actions: actions
+        }
+      };
+    }
+    function utf8ToBase64(text) {
+      let binary = '';
+      if (typeof TextEncoder !== 'undefined') {
+        const bytes = new TextEncoder().encode(text);
+        for (let i = 0; i < bytes.length; i += 0x8000) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+        }
+      } else {
+        binary = unescape(encodeURIComponent(text));
+      }
+      return btoa(binary);
+    }
+    function base64ToUtf8(b64) {
+      const binary = atob(b64);
+      if (typeof TextDecoder !== 'undefined') {
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        return new TextDecoder().decode(bytes);
+      }
+      return decodeURIComponent(escape(binary));
+    }
+    function encodeSharePayload(payload) {
+      return utf8ToBase64(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    function decodeSharePayload(value) {
+      const raw = String(value || '').trim().replace(/-/g, '+').replace(/_/g, '/');
+      const pad = raw.length % 4 ? '='.repeat(4 - (raw.length % 4)) : '';
+      return base64ToUtf8(raw + pad);
+    }
+    function buildShareUrl(item) {
+      const payload = exportPayload(item);
+      const base = String(location.href || '').split('#')[0];
+      return base + '#shortcut=' + encodeSharePayload(payload);
+    }
+    function parseImportItem(input) {
+      let value = String(input === null || input === undefined ? '' : input).trim();
+      if (!value) throw new Error('کد یا لینک شورتکات را وارد کن.');
+      let marker = value.indexOf('#shortcut=');
+      if (marker < 0 && value.indexOf('%23shortcut=') >= 0) {
+        try {
+          const decoded = decodeURIComponent(value);
+          marker = decoded.indexOf('#shortcut=');
+          if (marker >= 0) value = decoded;
+        } catch (e) { /* not a percent-encoded link */ }
+      }
+      if (marker >= 0) value = value.slice(marker + 10);
+      else if (value.indexOf('shortcut=') === 0) value = value.slice(9);
+      value = value.split('&')[0].trim();
+      if (!value) throw new Error('لینک شورتکات کد اشتراک ندارد.');
+      let obj = null;
+      if (value.charAt(0) === '{' || value.charAt(0) === '[') {
+        try { obj = JSON.parse(value); } catch (e) { throw new Error('کد JSON شورتکات معتبر نیست.'); }
+      } else {
+        try { obj = JSON.parse(decodeSharePayload(value)); }
+        catch (e) {
+          try { obj = JSON.parse(decodeURIComponent(value)); }
+          catch (e2) { throw new Error('کد یا لینک شورتکات معتبر نیست.'); }
+        }
+      }
+      if (Array.isArray(obj)) {
+        if (obj.length !== 1) throw new Error('فقط یک شورتکات را می‌توان وارد کرد.');
+        obj = obj[0];
+      }
+      if (!obj || typeof obj !== 'object') throw new Error('اطلاعات شورتکات معتبر نیست.');
+      if (obj.app && obj.app !== 'bento-shortcuts') throw new Error('این فایل مربوط به بنتو شورتکات نیست.');
+      const raw = obj.shortcut && typeof obj.shortcut === 'object' ? obj.shortcut : obj;
+      const item = cleanItem(raw, null);
+      if (!item) throw new Error('اطلاعات شورتکات کامل نیست.');
+      const problem = validateActionList(item.actions);
+      if (problem) throw new Error('شورتکات معتبر نیست — ' + problem);
+      return item;
+    }
+    async function copyShortcutJson(item) {
+      let json;
+      try { json = JSON.stringify(exportPayload(item)); } catch (e) { showToast(e.message, 'error'); return; }
+      const ok = await copyText(json);
+      if (ok) showToast('کد شورتکات کپی شد؛ برای دوستت بفرست.', 'success');
+      else openCopyFallback(json);
+    }
+    async function shareShortcutLink(item) {
+      let url;
+      try { url = buildShareUrl(item); } catch (e) { showToast(e.message, 'error'); return; }
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'شورتکات ' + item.title + ' از بنتو',
+            text: 'این شورتکات را در بنتو باز کن و با یک لمس اضافه کن:',
+            url: url
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const ok = await copyText(url);
+      if (ok) showToast('لینک شورتکات کپی شد؛ برای دوستت بفرست.', 'success');
+      else openCopyFallback(url);
+    }
+    function importActionSummary(item) {
+      return item.actions.map(function (a) { return ACTION_LABEL[a.type] || 'اکشن'; }).join('، ');
+    }
+    function renderImportInput(prefill, errorMessage) {
+      pendingImport = null;
+      importBody.innerHTML = '<p class="hint" style="margin-top:0">اگر دوستت لینک شورتکات را فرستاده، فقط بازش کن؛ پیش‌نمایش خودکار می‌آید. یا کد JSON / لینک <code>#shortcut=...</code> را اینجا بچسبان.</p>' +
+        '<textarea class="copy-textarea" id="importText" placeholder="کد JSON یا لینک شورتکات..." style="min-height:130px;margin-top:10px"></textarea>' +
+        '<div class="form-error" id="importError" role="alert"' + (errorMessage ? '' : ' hidden') + '>' + esc(errorMessage || '') + '</div>' +
+        '<div class="copy-actions"><button class="btn primary" type="button" data-import-parse>بررسی و پیش‌نمایش</button><button class="btn secondary" type="button" data-close-sheet>بستن</button></div>';
+      const ta = importBody.querySelector('#importText');
+      if (ta) ta.value = prefill || '';
+    }
+    function renderImportPreview(item) {
+      pendingImport = item;
+      importBody.innerHTML = '<div class="manage-preview"><span class="preview-icon">' + iconMarkup(item.icon) + '</span><div><h3>' + esc(item.title) + '</h3><p>' + esc(item.subtitle || summaryText(item)) + '</p></div></div>' +
+        '<div class="action-info" style="margin-bottom:12px"><strong>مراحل:</strong> ' + esc(importActionSummary(item)) + '</div>' +
+        '<p class="hint" style="margin:0 0 4px">این شورتکات به انتهای گرید اضافه می‌شود؛ بعداً می‌توانی ویرایش، غیرفعال یا حذفش کنی.</p>' +
+        '<div class="copy-actions import-preview-actions"><button class="btn primary" type="button" data-import-confirm>افزودن به شورتکات‌ها</button><button class="btn secondary" type="button" data-import-back>بازگشت</button></div>';
+    }
+    function tryPreviewImport(text) {
+      try {
+        const item = parseImportItem(text);
+        pendingImport = item;
+        renderImportPreview(item);
+      } catch (err) {
+        pendingImport = null;
+        renderImportInput(text, err && err.message ? err.message : 'شورتکات معتبر نیست.');
+      }
+    }
+    function openImportSheet(prefill, autoParse) {
+      hideRunPanel();
+      closeSheets();
+      disarmResetAll();
+      if (autoParse && prefill) tryPreviewImport(prefill);
+      else renderImportInput(prefill || '', '');
+      openSheet(importSheet);
+      const scroller = importSheet.querySelector('.sheet-body');
+      if (scroller) scroller.scrollTop = 0;
+    }
+    function confirmImport() {
+      if (!pendingImport) { showToast('اول یک شورتکات معتبر را بررسی کن.', 'error'); return; }
+      const problem = validateActionList(pendingImport.actions);
+      if (problem) { showToast(problem, 'error'); return; }
+      const id = 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      const item = cleanItem(pendingImport, id);
+      if (!item) { showToast('شورتکات معتبر نیست.', 'error'); return; }
+      const actions = item.actions.map(function (raw) {
+        const a = cleanAction(raw);
+        if (a) delete a.requiredEdit;
+        return a;
+      }).filter(Boolean);
+      writeJSON(K_ITEM(id), { title: item.title, subtitle: item.subtitle, icon: item.icon, size: item.size, theme: item.theme, actions: actions });
+      const rawIndex = readJSON(K_INDEX, []);
+      const index = Array.isArray(rawIndex) ? rawIndex : [];
+      if (index.indexOf(id) < 0) index.push(id);
+      writeJSON(K_INDEX, index);
+      writeJSON(K_ORDER, loadItems().map(function (x) { return x.id; }));
+      pendingImport = null;
+      closeSheets();
+      renderAll();
+      showToast('شورتکات به بنتو اضافه شد', 'success');
+    }
+    function handleHashImport() {
+      const href = String(location.href || '');
+      if (href.indexOf('#shortcut=') < 0) return;
+      let item = null;
+      let error = '';
+      try { item = parseImportItem(href); } catch (err) { error = err && err.message ? err.message : 'لینک شورتکات معتبر نیست.'; }
+      try {
+        if (window.history && typeof window.history.replaceState === 'function') {
+          window.history.replaceState(null, '', location.pathname + (location.search || ''));
+        }
+      } catch (err) { /* some webviews do not allow history edits */ }
+      if (!item) { showToast(error, 'error'); return; }
+      hideRunPanel();
+      closeSheets();
+      pendingImport = item;
+      renderImportPreview(item);
+      openSheet(importSheet);
+    }
+
+    function deleteShortcut(id) {
+      if (!id) return;
+      if (BUILTIN_MAP.has(id)) {
+        writeRaw(K_DELETED(id), '1');
+        removeRaw(K_ITEM(id));
+      } else {
+        removeRaw(K_ITEM(id));
+        const rawIndex = readJSON(K_INDEX, []);
+        const index = Array.isArray(rawIndex) ? rawIndex : [];
+        writeJSON(K_INDEX, index.filter(function (x) { return x !== id; }));
+      }
+      removeRaw(K_ENABLED(id));
+      if (activeTimer && activeTimer.itemId === id) resetTimer(id, true);
+      items = loadItems();
+      writeJSON(K_ORDER, items.map(function (item) { return item.id; }));
+      manageId = null;
+      manageDeleteArmed = false;
+      builderDeleteArmed = false;
+      closeSheets();
+      renderAll();
+      showToast('شورتکات حذف شد');
+    }
+
+    /* ------------------------------ Manage ------------------------------- */
+    function renderManage() {
+      if (!manageId) { closeSheets(); return; }
+      const item = items.find(function (x) { return x.id === manageId; });
+      if (!item) { closeSheets(); return; }
+      const index = items.findIndex(function (x) { return x.id === manageId; });
+      const last = items.length - 1;
+      let html = '<div class="manage-preview">' +
+        '<span class="preview-icon">' + iconMarkup(item.icon) + '</span>' +
+        '<div><h3>' + esc(item.title) + '</h3><p>' + esc(summaryText(item)) + '</p></div>' +
+      '</div>';
+      html += '<div class="manage-row">' +
+        '<div class="manage-row-copy"><strong>فعال باشد</strong><p>در حالت عادی نمایش داده شود.</p></div>' +
+        '<button class="switch" type="button" role="switch" aria-checked="' + (item.enabled ? 'true' : 'false') + '" aria-label="فعال یا غیرفعال کردن شورتکات" data-manage-toggle></button>' +
+      '</div>';
+      html += '<div class="manage-row">' +
+        '<div class="manage-row-copy"><strong>ترتیب</strong><p>جای کارت را در گرید عوض کن.</p></div>' +
+        '<div class="order-btns">' +
+          '<button class="order-btn" type="button" data-manage-move="-1"' + (index <= 0 ? ' disabled' : '') + '>' + icon('chevronRight') + ' قبلی</button>' +
+          '<button class="order-btn" type="button" data-manage-move="1"' + (index >= last ? ' disabled' : '') + '>بعدی ' + icon('chevronLeft') + '</button>' +
+        '</div>' +
+      '</div>';
+      html += '<div class="manage-actions">' +
+        '<button class="btn primary" type="button" data-manage-edit>' + icon('edit') + ' ویرایش شورتکات</button>' +
+        (IS_PWA ? '<button class="btn secondary" type="button" data-manage-share>' + icon('share') + ' اشتراک لینک با دوستان</button>' : '') +
+        '<button class="btn secondary" type="button" data-manage-copy-json>' + icon('copy') + ' کپی کد شورتکات (JSON)</button>' +
+        '<button class="btn danger-ghost" type="button" data-manage-delete>حذف شورتکات</button>' +
+      '</div>';
+      if (IS_PWA) {
+        html += '<p class="hint">دوستت با باز کردن لینک، همین کارت را می‌بیند و با یک لمس به بنتو اضافه می‌کند.</p>';
+      } else {
+        html += '<p class="hint">برای فرستادن به دوستان، نسخه PWA بنتو را با آن‌ها به اشتراک بگذار و این کد را در «ورود شورتکات» بچسبان.</p>';
+      }
+      if (manageDeleteArmed) {
+        html += '<div class="delete-confirm"><p>این شورتکات از دستگاه حذف شود؟ ' + (item.isBuiltin ? 'شورتکات پیش‌فرض با «بازنشانی همه» برمی‌گردد.' : 'این کار قابل برگشت نیست.') + '</p>' +
+          '<div class="confirm-btns"><button class="btn danger" type="button" data-manage-delete-confirm>بله، حذف کن</button><button class="btn secondary" type="button" data-manage-cancel-delete>انصراف</button></div></div>';
+      }
+      manageBody.innerHTML = html;
+    }
+    function openManage(id) {
+      const item = items.find(function (x) { return x.id === id; });
+      if (!item) return;
+      disarmResetAll();
+      hideRunPanel();
+      manageId = id;
+      manageDeleteArmed = false;
+      renderManage();
+      const manageScroller = manageSheet.querySelector('.sheet-body');
+      if (manageScroller) manageScroller.scrollTop = 0;
+      openSheet(manageSheet);
+    }
+    function moveShortcut(id, delta) {
+      const ids = items.map(function (item) { return item.id; });
+      const from = ids.indexOf(id);
+      const to = from + delta;
+      if (from < 0 || to < 0 || to >= ids.length) return;
+      const tmp = ids[from];
+      ids[from] = ids[to];
+      ids[to] = tmp;
+      writeJSON(K_ORDER, ids);
+      items = loadItems();
+      renderAll();
+      renderManage();
+    }
+
+    /* --------------------------- Reset / arrange ------------------------- */
+    function disarmResetAll() {
+      resetAllArmed = false;
+      resetAllBtn.classList.remove('is-armed');
+      resetAllBtn.textContent = 'بازنشانی همه';
+    }
+    function resetAllShortcuts() {
+      const keys = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.indexOf(PREFIX) === 0) keys.push(key);
+        }
+      } catch (e) { /* ignore */ }
+      keys.forEach(removeRaw);
+      Array.from(mem.keys()).forEach(function (key) { if (key.indexOf(PREFIX) === 0) mem.delete(key); });
+      clearTimeout(doneAutoTimer);
+      activeTimer = null;
+      saveTimerState();
+      arrangeMode = false;
+      manageId = null;
+      closeSheets();
+      renderAll();
+      showToast('همه شورتکات‌ها به حالت اولیه برگشتند', 'success');
+    }
+    function toggleArrange() {
+      arrangeMode = !arrangeMode;
+      disarmResetAll();
+      if (arrangeMode) hideRunPanel();
+      renderAll();
+      if (arrangeMode) showToast('روی هر کارت بزن تا مدیریت، جابه‌جایی یا فعال‌سازی‌اش را انجام بدهی.');
+    }
+
+    /* ------------------------------ Actions ------------------------------ */
+    function interpolate(template, ctx) {
+      return String(template === null || template === undefined ? '' : template).replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, function (match, key) {
+        return ctx && ctx[key] !== undefined && ctx[key] !== null ? String(ctx[key]) : '';
+      });
+    }
+    function normalizePhone(raw) {
+      let value = normalizeDigits(raw).replace(/[^\d+]/g, '');
+      if (value.indexOf('+') > 0) value = value.replace(/\+/g, '');
+      return value;
+    }
+    function normalizeExternalUrl(raw) {
+      let value = String(raw || '').trim();
+      if (!value) throw new Error('نشانی خالی است.');
+      if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = 'https://' + value;
+      const scheme = (value.match(/^([a-z][a-z0-9+.-]*):/i) || [])[1].toLowerCase();
+      if (['javascript', 'data', 'file', 'vbscript'].indexOf(scheme) >= 0) throw new Error('این نوع نشانی مجاز نیست.');
+      if (scheme === 'http' || scheme === 'https') {
+        try { new URL(value); } catch (e) { throw new Error('نشانی معتبر نیست.'); }
+      } else if (!value.slice(scheme.length + 1).length) {
+        throw new Error('نشانی معتبر نیست.');
+      }
+      return value;
+    }
+    function openExternalHref(href) {
+      const isHttp = /^https?:/i.test(href);
+      nativeLink.href = href;
+      nativeLink.target = isHttp ? '_blank' : '_self';
+      nativeLink.rel = 'noopener noreferrer';
+      try { nativeLink.click(); } catch (e) { /* the fallback link in the panel remains */ }
+    }
+    function legacyCopy(text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '0';
+        ta.style.left = '-9999px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
+        ta.select();
+        ta.setSelectionRange(0, ta.value.length);
+        let ok = false;
+        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+        ta.remove();
+        return ok;
+      } catch (e) { return false; }
+    }
+    async function copyText(text) {
+      // On the Pickle mini-app screen the async clipboard API is absent; the PWA build
+      // injects window.__bentoClipboardWrite. Everything else uses execCommand and, if
+      // that is refused, a selectable text sheet the user can long-press to copy.
+      if (typeof window.__bentoClipboardWrite === 'function') {
+        try {
+          await window.__bentoClipboardWrite(text);
+          return true;
+        } catch (e) { /* fall through to the WebView-friendly fallback */ }
+      }
+      return legacyCopy(text);
+    }
+    function openCopyFallback(text) {
+      copyFallbackText.value = text;
+      openSheet(copySheet);
+      setTimeout(function () {
+        try { copyFallbackText.focus(); copyFallbackText.select(); copyFallbackText.setSelectionRange(0, copyFallbackText.value.length); } catch (e) {}
+      }, 120);
+    }
+    function shareText(text, title) {
+      return new Promise(function (resolve) {
+        if (navigator.share) {
+          navigator.share({ title: title, text: text }).then(function () {
+            resolve('shared');
+          }).catch(function (err) {
+            if (err && err.name === 'AbortError') { resolve('aborted'); return; }
+            copyText(text).then(function (ok) { resolve(ok ? 'copied' : 'copy-failed'); });
+          });
+        } else {
+          copyText(text).then(function (ok) { resolve(ok ? 'copied' : 'copy-failed'); });
+        }
+      });
+    }
+    function speakText(text) {
+      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
+      try {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'fa-IR';
+        utter.rate = 1;
+        utter.pitch = 1;
+        utter.onerror = function () { showToast('خواندن متن با صدا در این دستگاه ممکن نشد.', 'error'); };
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+        return true;
+      } catch (e) { return false; }
+    }
+    function getLocation() {
+      return new Promise(function (resolve, reject) {
+        if (!navigator.geolocation) { reject(new Error('موقعیت مکانی در این مرورگر پشتیبانی نمی‌شود.')); return; }
+        navigator.geolocation.getCurrentPosition(function (pos) {
+          resolve({ lat: Number(pos.coords.latitude).toFixed(6), lon: Number(pos.coords.longitude).toFixed(6) });
+        }, function (err) {
+          let message = 'موقعیت مکانی در دسترس نیست.';
+          if (err && err.code === 1) message = 'اجازه موقعیت مکانی داده نشد.';
+          else if (err && err.code === 3) message = 'زمان گرفتن موقعیت تمام شد.';
+          reject(new Error(message));
+        }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+      });
+    }
+    function looksLikeJson(text) {
+      const s = String(text || '').trim();
+      if (!s || (s.charAt(0) !== '{' && s.charAt(0) !== '[')) return false;
+      try { JSON.parse(s); return true; } catch (e) { return false; }
+    }
+    async function sendWebhook(action, ctx) {
+      const url = interpolate(action.url, ctx).trim();
+      const method = ['GET', 'POST', 'PUT', 'PATCH'].indexOf(action.method) >= 0 ? action.method : 'POST';
+      const body = action.body ? interpolate(action.body, ctx) : '';
+      let headers = {};
+      if (action.headers && String(action.headers).trim()) {
+        try {
+          const parsed = JSON.parse(action.headers);
+          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad');
+          Object.keys(parsed).forEach(function (key) { headers[String(key)] = String(parsed[key]); });
+        } catch (e) { throw new Error('سربرگ‌های وب‌هوک JSON معتبر نیستند.'); }
+      }
+      if (IS_PWA) {
+        if (action.noCors) {
+          if (method !== 'GET' && method !== 'POST') throw new Error('ارسال بدون خواندن پاسخ فقط با GET یا POST کار می‌کند.');
+          const controller = new AbortController();
+          const timer = setTimeout(function () { controller.abort(); }, 9000);
+          try {
+            const opts = { method: method, mode: 'no-cors', signal: controller.signal };
+            if (method === 'POST' && body) opts.body = body;
+            await fetch(url, opts);
+            ctx.webhook = 'ارسال شد';
+            return { status: 0, statusText: '', elapsed_ms: 0, preview: '', truncated: false, url: url, method: method, note: 'ارسال شد؛ پاسخ به‌دلیل CORS خوانده نشد' };
+          } catch (err) {
+            if (err && err.name === 'AbortError') throw new Error('زمان انتظار وب‌هوک تمام شد.');
+            throw new Error('ارسال وب‌هوک از مرورگر ناموفق بود.');
+          } finally { clearTimeout(timer); }
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(function () { controller.abort(); }, 9500);
+        const started = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
+        try {
+          const opts = { method: method, headers: Object.assign({}, headers), signal: controller.signal };
+          if (method !== 'GET' && body) {
+            const hasType = Object.keys(opts.headers).some(function (key) { return key.toLowerCase() === 'content-type'; });
+            if (!hasType) opts.headers['Content-Type'] = looksLikeJson(body) ? 'application/json' : 'text/plain; charset=utf-8';
+            opts.body = body;
+          }
+          const res = await fetch(url, opts);
+          const text = await res.text().catch(function () { return ''; });
+          const elapsed = Math.round(((window.performance && window.performance.now) ? window.performance.now() : Date.now()) - started);
+          const result = {
+            ok: res.ok, status: res.status, statusText: res.statusText || '', elapsed_ms: elapsed,
+            preview: text.slice(0, 1500), truncated: text.length > 1500, url: res.url || url, method: method,
+            note: toFa(res.status) + ' · ' + toFa(elapsed) + 'ms'
+          };
+          ctx.webhook = text.slice(0, 300) || String(res.status);
+          if (!res.ok) {
+            const err = new Error('وب‌هوک با وضعیت ' + toFa(res.status) + ' پاسخ داد.');
+            err.webhookResult = result;
+            throw err;
+          }
+          return result;
+        } catch (err) {
+          if (err && err.webhookResult) throw err;
+          if (err && err.name === 'AbortError') throw new Error('زمان انتظار وب‌هوک تمام شد.');
+          throw new Error('وب‌هوک از مرورگر ارسال نشد؛ معمولاً سرور CORS را باز نکرده یا اینترنت قطع است. برای وب‌هوک‌های بدون CORS گزینه «ارسال بدون خواندن پاسخ» را روشن کن، یا از نسخه مینی‌اپ استفاده کن.');
+        } finally { clearTimeout(timer); }
+      }
+      const res = await fetch('api/webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: url, method: method, body: body, headers: headers })
+      });
+      const data = await res.json().catch(function () { return { ok: false, error: 'پاسخ نامعتبر از سرور مینی‌اپ.' }; });
+      if (!res.ok || data.ok === false) {
+        const err = new Error(data.error || 'ارسال وب‌هوک ناموفق بود.');
+        if (data && typeof data === 'object' && data.status) err.webhookResult = data;
+        throw err;
+      }
+      const result = {
+        ok: true,
+        status: data.status,
+        statusText: data.statusText || '',
+        elapsed_ms: data.elapsed_ms || 0,
+        preview: data.preview || '',
+        truncated: !!data.truncated,
+        url: data.url || url,
+        method: data.method || method,
+        note: toFa(data.status) + ' · ' + toFa(data.elapsed_ms || 0) + 'ms'
+      };
+      ctx.webhook = String(data.preview || data.status || '').slice(0, 300);
+      return result;
+    }
+
+    /* ---------------------------- Run panel ------------------------------ */
+    function hideRunPanel() {
+      clearTimeout(runHideTimer);
+      runPanel.hidden = true;
+    }
+    function setStepState(stepEl, state, note) {
+      if (!stepEl) return;
+      stepEl.classList.remove('running', 'ok', 'err', 'skip');
+      stepEl.classList.add(state);
+      const iconEl = stepEl.querySelector('.step-icon');
+      if (iconEl) iconEl.textContent = state === 'ok' ? '✓' : state === 'err' ? '!' : state === 'skip' ? '–' : '';
+      const noteEl = stepEl.querySelector('.step-note');
+      if (noteEl) noteEl.textContent = note ? ' · ' + note : '';
+    }
+    function openRunPanel(item) {
+      clearTimeout(runHideTimer);
+      runPanel.hidden = false;
+      runEyebrow.textContent = 'در حال اجرا';
+      runTitle.textContent = item.title;
+      runSteps.innerHTML = '';
+      runExtra.innerHTML = '';
+      runStepEls = [];
+      item.actions.forEach(function (action) {
+        const row = document.createElement('div');
+        row.className = 'run-step';
+        const ic = document.createElement('span');
+        ic.className = 'step-icon';
+        const body = document.createElement('div');
+        body.className = 'step-body';
+        const strong = document.createElement('strong');
+        strong.textContent = STEP_LABELS[action.type] || 'اکشن';
+        const note = document.createElement('span');
+        note.className = 'step-note';
+        body.appendChild(strong);
+        body.appendChild(note);
+        row.appendChild(ic);
+        row.appendChild(body);
+        runSteps.appendChild(row);
+        runStepEls.push(row);
+      });
+    }
+    function registerFallbackLink(href, label) {
+      const a = document.createElement('a');
+      a.className = 'run-link';
+      a.href = href;
+      a.target = /^https?:/i.test(href) ? '_blank' : '_self';
+      a.rel = 'noopener noreferrer';
+      a.innerHTML = icon('external') + '<span>' + esc(label) + '</span>';
+      runExtra.appendChild(a);
+    }
+    function addWebhookDetail(result) {
+      if (!result) return;
+      const details = document.createElement('details');
+      details.className = 'run-details';
+      const summary = document.createElement('summary');
+      summary.textContent = result.status
+        ? 'پاسخ وب‌هوک · ' + toFa(result.status) + ' ' + (result.statusText || '')
+        : 'نتیجه وب‌هوک';
+      const pre = document.createElement('pre');
+      let text = result.preview || '';
+      if (!text) text = result.error || (result.status ? 'وضعیت ' + toFa(result.status) : 'پاسخی برای نمایش نیست.');
+      if (result.truncated) text += '\n… (پاسخ کوتاه شد)';
+      pre.textContent = text;
+      details.appendChild(summary);
+      details.appendChild(pre);
+      runExtra.appendChild(details);
+    }
+    function finishRunPanel(failed, skippedAny) {
+      runEyebrow.textContent = failed ? 'متوقف شد' : (skippedAny ? 'انجام شد، با هشدار' : 'انجام شد');
+      const delay = failed ? 11000 : (runExtra.children.length ? 7500 : 3200);
+      clearTimeout(runHideTimer);
+      runHideTimer = setTimeout(hideRunPanel, delay);
+    }
+    async function executeAction(action, ctx, item) {
+      switch (action.type) {
+        case 'copy': {
+          const text = interpolate(action.text, ctx);
+          if (!text.trim()) { const err = new Error('متنی برای کپی تنظیم نشده.'); err.needsEdit = true; throw err; }
+          const ok = await copyText(text);
+          if (!ok) { openCopyFallback(text); throw new Error('کپی خودکار ممکن نشد؛ متن را در پنجره انتخاب و کپی کن.'); }
+          ctx.clipboard = text;
+          ctx.last = text;
+          showToast('در کلیپ‌بورد کپی شد', 'success');
+          return { note: 'کپی شد' };
+        }
+        case 'open': {
+          const href = normalizeExternalUrl(interpolate(action.url, ctx));
+          ctx.last = href;
+          openExternalHref(href);
+          registerFallbackLink(href, 'اگر باز نشد، اینجا را لمس کن');
+          return { note: 'در حال باز شدن…' };
+        }
+        case 'call': {
+          const phone = normalizePhone(interpolate(action.phone, ctx));
+          if (phone.replace(/\D/g, '').length < 3) throw new Error('شماره تماس معتبر نیست.');
+          const href = 'tel:' + phone;
+          ctx.last = href;
+          openExternalHref(href);
+          registerFallbackLink(href, 'باز کردن شماره‌گیر');
+          return { note: phone };
+        }
+        case 'sms': {
+          const phone = normalizePhone(interpolate(action.phone, ctx));
+          const text = interpolate(action.text, ctx);
+          let href = 'sms:' + phone;
+          if (text) href += '?body=' + encodeURIComponent(text);
+          ctx.last = href;
+          openExternalHref(href);
+          registerFallbackLink(href, 'باز کردن اپ پیامک');
+          return { note: phone ? phone : 'انتخاب مخاطب در اپ پیامک' };
+        }
+        case 'whatsapp': {
+          const phone = normalizePhone(interpolate(action.phone, ctx)).replace(/\D/g, '');
+          const text = interpolate(action.text, ctx);
+          const href = 'https://wa.me/' + (phone || '') + (text ? '?text=' + encodeURIComponent(text) : '');
+          ctx.last = href;
+          openExternalHref(href);
+          registerFallbackLink(href, 'باز کردن واتساپ');
+          return { note: 'در حال باز شدن…' };
+        }
+        case 'timer': {
+          const minutes = Math.round(clampNumber(action.minutes, 1, 180, 25));
+          const label = interpolate(action.label, ctx).trim() || item.title;
+          startTimer(minutes, label, item.id);
+          ctx.last = minutes + ' دقیقه';
+          return { note: toFa(minutes) + ' دقیقه' };
+        }
+        case 'location': {
+          const pos = await getLocation();
+          const link = 'https://maps.google.com/?q=' + pos.lat + ',' + pos.lon;
+          ctx.location = link;
+          ctx.latitude = pos.lat;
+          ctx.longitude = pos.lon;
+          ctx.last = link;
+          return { note: 'موقعیت گرفته شد' };
+        }
+        case 'share': {
+          const text = interpolate(action.text, ctx);
+          if (!text.trim()) throw new Error('متنی برای اشتراک‌گذاری تنظیم نشده.');
+          const result = await shareText(text, item.title);
+          if (result === 'aborted') return { skipped: true, note: 'لغو شد' };
+          if (result === 'copy-failed') { openCopyFallback(text); throw new Error('اشتراک‌گذاری ممکن نشد؛ متن را در پنجره انتخاب و کپی کن.'); }
+          ctx.last = text;
+          if (result === 'copied') { ctx.clipboard = text; return { note: 'اشتراک‌گذاری در دسترس نبود؛ کپی شد' }; }
+          return { note: 'ارسال شد' };
+        }
+        case 'speak': {
+          const text = interpolate(action.text, ctx);
+          if (!text.trim()) throw new Error('متنی برای خواندن تنظیم نشده.');
+          if (!speakText(text)) throw new Error('خواندن متن در این مرورگر یا اپ پشتیبانی نمی‌شود.');
+          ctx.last = text;
+          return { note: 'در حال خواندن…' };
+        }
+        case 'webhook': {
+          const result = await sendWebhook(action, ctx);
+          return Object.assign({}, result, { webhookResult: result });
+        }
+        default:
+          throw new Error('این اکشن پشتیبانی نمی‌شود.');
+      }
+    }
+    async function runShortcutById(id) {
+      if (isRunning) { showToast('یک شورتکات دیگر در حال اجراست؛ چند لحظه صبر کن.'); return; }
+      const item = items.find(function (x) { return x.id === id; });
+      if (!item) return;
+      const needsEdit = item.actions.some(function (a) { return a.requiredEdit || (a.type === 'copy' && !String(a.text || '').trim()); });
+      if (needsEdit) { showToast('برای کپی، متن شورتکات را یک‌بار در ویرایش وارد کن.'); openBuilder(item); return; }
+      isRunning = true;
+      let failed = false;
+      let skippedAny = false;
+      let editAfter = false;
+      const ctx = { title: item.title };
+      try {
+        openRunPanel(item);
+        for (let i = 0; i < item.actions.length; i++) {
+          const action = item.actions[i];
+          const stepEl = runStepEls[i];
+          if (stepEl) { stepEl.classList.add('running'); setStepState(stepEl, 'running', ''); stepEl.classList.add('running'); }
+          try {
+            const result = await executeAction(action, ctx, item);
+            if (result && result.webhookResult) addWebhookDetail(result.webhookResult);
+            if (result && result.skipped) { setStepState(stepEl, 'skip', result.note || 'رد شد'); skippedAny = true; }
+            else setStepState(stepEl, 'ok', result && result.note ? result.note : '');
+          } catch (err) {
+            if (err && err.needsEdit) { failed = true; editAfter = true; setStepState(stepEl, 'err', 'نیاز به ویرایش'); break; }
+            if (action.type === 'location') {
+              ctx.location = 'موقعیت در دسترس نیست';
+              setStepState(stepEl, 'skip', err && err.message ? err.message : 'موقعیت در دسترس نیست');
+              skippedAny = true;
+              continue;
+            }
+            if (err && err.webhookResult) addWebhookDetail(err.webhookResult);
+            setStepState(stepEl, 'err', err && err.message ? err.message : 'اجرای این مرحله ناموفق بود.');
+            failed = true;
+            break;
+          }
+        }
+      } finally {
+        isRunning = false;
+      }
+      if (editAfter) { hideRunPanel(); openBuilder(item); return; }
+      finishRunPanel(failed, skippedAny);
+    }
+
+    /* ------------------------------- Events ------------------------------ */
+    function bindEvents() {
+      arrangeBtn.addEventListener('click', toggleArrange);
+      importBtn.addEventListener('click', function () { openImportSheet('', false); });
+      importBody.addEventListener('click', function (e) {
+        if (e.target.closest('[data-import-parse]')) {
+          const ta = importBody.querySelector('#importText');
+          tryPreviewImport(ta ? ta.value : '');
+          return;
+        }
+        if (e.target.closest('[data-import-confirm]')) { confirmImport(); return; }
+        if (e.target.closest('[data-import-back]')) { renderImportInput('', ''); return; }
+      });
+      importBody.addEventListener('input', function (e) {
+        if (e.target && e.target.id === 'importText') {
+          const err = importBody.querySelector('#importError');
+          if (err) err.hidden = true;
+        }
+      });
+      window.addEventListener('hashchange', handleHashImport);
+      resetAllBtn.addEventListener('click', function () {
+        if (!arrangeMode) return;
+        if (!resetAllArmed) {
+          resetAllArmed = true;
+          resetAllBtn.classList.add('is-armed');
+          resetAllBtn.textContent = 'مطمئنی؟ بزن';
+          return;
+        }
+        resetAllShortcuts();
+      });
+
+      grid.addEventListener('click', function (e) {
+        if (e.target.closest('[data-add-tile]')) { disarmResetAll(); openBuilder(null); return; }
+        if (e.target.closest('[data-empty-add]')) { disarmResetAll(); openBuilder(null); return; }
+        if (e.target.closest('[data-empty-arrange]')) { arrangeMode = true; renderAll(); return; }
+        const tile = e.target.closest('.tile');
+        if (!tile) return;
+        const id = tile.dataset.id;
+        const item = items.find(function (x) { return x.id === id; });
+        if (!item) return;
+        if (arrangeMode) { openManage(id); return; }
+        const preset = e.target.closest('[data-timer-preset]');
+        if (preset) {
+          const meta = getTimerMeta(item);
+          startTimer(Number(preset.dataset.timerPreset), meta.label, item.id);
+          return;
+        }
+        if (e.target.closest('[data-timer-toggle]')) { toggleTimerForItem(item); return; }
+        if (e.target.closest('[data-timer-reset]')) { resetTimer(item.id); return; }
+        if (item.actions.length === 1 && item.actions[0].type === 'timer') { toggleTimerForItem(item); return; }
+        runShortcutById(id);
+      });
+      grid.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const tile = e.target.closest('.tile[role="button"]');
+        if (!tile || e.target !== tile) return;
+        e.preventDefault();
+        if (arrangeMode) { openManage(tile.dataset.id); return; }
+        const item = items.find(function (x) { return x.id === tile.dataset.id; });
+        if (!item) return;
+        if (item.actions.length === 1 && item.actions[0].type === 'timer') toggleTimerForItem(item);
+        else runShortcutById(item.id);
+      });
+
+      runClose.addEventListener('click', hideRunPanel);
+      dockToggle.addEventListener('click', function () {
+        if (!activeTimer) return;
+        if (activeTimer.done) {
+          const item = items.find(function (x) { return x.id === activeTimer.itemId; });
+          const meta = item ? getTimerMeta(item) : { minutes: Math.max(1, Math.round((activeTimer.totalSec || 1500) / 60)), label: activeTimer.label || 'تایمر' };
+          startTimer(meta.minutes, meta.label, activeTimer.itemId || 'quick');
+        } else if (activeTimer.running) pauseTimer();
+        else resumeTimer();
+      });
+      dockStop.addEventListener('click', function () {
+        if (activeTimer) resetTimer(activeTimer.itemId);
+      });
+
+      sheetBackdrop.addEventListener('click', closeSheets);
+      document.addEventListener('click', function (e) {
+        if (e.target.closest('[data-close-sheet]')) { e.preventDefault(); closeSheets(); }
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (activeSheet) closeSheets();
+          else if (!runPanel.hidden) hideRunPanel();
+        }
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden) { timerTick(); updateTimerUI(); }
+      });
+      window.addEventListener('storage', function (e) {
+        if (e.key && e.key.indexOf(PREFIX) === 0) {
+          mem.delete(e.key);
+          items = loadItems();
+          renderAll();
+          if (activeSheet === manageSheet && manageId) renderManage();
+        }
+      });
+
+      builderForm.addEventListener('submit', function (e) { e.preventDefault(); saveBuilder(); });
+      builderForm.addEventListener('input', function () { if (!builderError.hidden) builderError.hidden = true; });
+      fEmoji.addEventListener('input', function () {
+        if (!draft) return;
+        const raw = fEmoji.value.trim();
+        if (raw) draft.icon = raw.slice(0, 8);
+        else if (!ICONS[draft.icon]) draft.icon = 'bolt';
+        renderIconPicker();
+      });
+      iconPicker.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-icon-choice]');
+        if (!btn || !draft) return;
+        draft.icon = btn.dataset.iconChoice;
+        fEmoji.value = ICONS[draft.icon] ? '' : draft.icon;
+        renderIconPicker();
+      });
+      sizePicker.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-size-choice]');
+        if (!btn || !draft) return;
+        draft.size = btn.dataset.sizeChoice;
+        renderSizePicker();
+      });
+      themePicker.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-theme-choice]');
+        if (!btn || !draft) return;
+        draft.theme = btn.dataset.themeChoice;
+        renderThemePicker();
+      });
+      addActionBtn.addEventListener('click', function () {
+        if (!draft) return;
+        draft.actions.push(defaultAction('copy'));
+        renderActionList();
+        const last = actionList.lastElementChild;
+        if (last) {
+          try { last.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+          const ta = last.querySelector('textarea');
+          if (ta) setTimeout(function () { try { ta.focus({ preventScroll: true }); } catch (e) {} }, 140);
+        }
+      });
+      actionList.addEventListener('input', function (e) {
+        if (!draft) return;
+        const card = e.target.closest('[data-action-index]');
+        if (!card || !e.target.dataset.field) return;
+        if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') return;
+        const i = Number(card.dataset.actionIndex);
+        const a = draft.actions[i];
+        if (!a) return;
+        const field = e.target.dataset.field;
+        if (field === 'minutes') a.minutes = e.target.value;
+        else a[field] = e.target.value;
+        if (a.type === 'copy') delete a.requiredEdit;
+      });
+      actionList.addEventListener('change', function (e) {
+        if (!draft) return;
+        const card = e.target.closest('[data-action-index]');
+        if (!card) return;
+        const i = Number(card.dataset.actionIndex);
+        const a = draft.actions[i];
+        if (!a) return;
+        const field = e.target.dataset.field;
+        if (field === 'type') { draft.actions[i] = defaultAction(e.target.value); renderActionList(); return; }
+        if (field === 'noCors') { a.noCors = !!e.target.checked; return; }
+        if (field === 'method') { a.method = e.target.value; }
+      });
+      actionList.addEventListener('click', function (e) {
+        if (!draft) return;
+        const card = e.target.closest('[data-action-index]');
+        if (!card) return;
+        const i = Number(card.dataset.actionIndex);
+        if (e.target.closest('[data-action-remove]')) { draft.actions.splice(i, 1); renderActionList(); return; }
+        if (e.target.closest('[data-action-up]') && i > 0) {
+          const tmp = draft.actions[i - 1]; draft.actions[i - 1] = draft.actions[i]; draft.actions[i] = tmp; renderActionList(); return;
+        }
+        if (e.target.closest('[data-action-down]') && i < draft.actions.length - 1) {
+          const tmp = draft.actions[i + 1]; draft.actions[i + 1] = draft.actions[i]; draft.actions[i] = tmp; renderActionList(); return;
+        }
+      });
+      deleteShortcutBtn.addEventListener('click', function () {
+        if (!draft || !draft.id) return;
+        if (!builderDeleteArmed) {
+          builderDeleteArmed = true;
+          deleteShortcutBtn.textContent = 'مطمئنی؟ حذف کن';
+          deleteShortcutBtn.classList.add('is-armed');
+          return;
+        }
+        deleteShortcut(draft.id);
+      });
+
+      manageBody.addEventListener('click', function (e) {
+        const item = items.find(function (x) { return x.id === manageId; });
+        if (!item) { closeSheets(); return; }
+        if (e.target.closest('[data-manage-toggle]')) {
+          const next = !item.enabled;
+          writeRaw(K_ENABLED(item.id), next ? '1' : '0');
+          items = loadItems();
+          renderAll();
+          renderManage();
+          showToast(next ? 'شورتکات فعال شد' : 'شورتکات غیرفعال شد');
+          return;
+        }
+        const moveBtn = e.target.closest('[data-manage-move]');
+        if (moveBtn) { moveShortcut(manageId, Number(moveBtn.dataset.manageMove)); return; }
+        if (e.target.closest('[data-manage-edit]')) {
+          const clone = deepClone(item);
+          delete clone.enabled;
+          closeSheets();
+          openBuilder(clone);
+          return;
+        }
+        if (e.target.closest('[data-manage-share]')) { shareShortcutLink(item); return; }
+        if (e.target.closest('[data-manage-copy-json]')) { copyShortcutJson(item); return; }
+        if (e.target.closest('[data-manage-cancel-delete]')) { manageDeleteArmed = false; renderManage(); return; }
+        if (e.target.closest('[data-manage-delete-confirm]')) { deleteShortcut(manageId); return; }
+        if (e.target.closest('[data-manage-delete]')) { manageDeleteArmed = true; renderManage(); return; }
+      });
+
+      copySelectBtn.addEventListener('click', async function () {
+        const text = copyFallbackText.value;
+        copyFallbackText.focus();
+        copyFallbackText.select();
+        let ok = legacyCopy(text);
+        if (!ok && typeof window.__bentoClipboardWrite === 'function') {
+          try { await window.__bentoClipboardWrite(text); ok = true; } catch (e) { ok = false; }
+        }
+        if (ok) { showToast('در کلیپ‌بورد کپی شد', 'success'); closeSheets(); }
+        else {
+          copyFallbackText.focus();
+          copyFallbackText.select();
+          showToast('متن انتخاب شد؛ انگشتت را نگه دار و Copy را بزن.');
+        }
+      });
+    }
+
+    function setupInstall() {
+      if (!IS_PWA || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) {
+        installBtn.hidden = true;
+        return;
+      }
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        installBtn.hidden = false;
+      });
+      installBtn.addEventListener('click', async function () {
+        if (!deferredInstallPrompt) {
+          showToast('اگر دکمه نصب نیامد، از منوی مرورگر «Install app / Add to Home screen» را بزن.');
+          return;
+        }
+        const promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        installBtn.hidden = true;
+        try {
+          await promptEvent.prompt();
+          await promptEvent.userChoice;
+        } catch (e) { /* user dismissed */ }
+      });
+      window.addEventListener('appinstalled', function () {
+        installBtn.hidden = true;
+        showToast('بنتو شورتکات نصب شد', 'success');
+      });
+    }
+    function registerServiceWorker() {
+      if (!IS_PWA || !('serviceWorker' in navigator)) return;
+      const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (!(location.protocol === 'https:' || local)) return;
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+
+    function init() {
+      loadTimerState();
+      bindEvents();
+      renderAll();
+      setupInstall();
+      registerServiceWorker();
+      handleHashImport();
+    }
+    init();
+  })();
+  </script>
+</body>
+</html>
