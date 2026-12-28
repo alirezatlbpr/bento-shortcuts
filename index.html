@@ -4,16 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#07080E" id="metaTheme">
-  <title>بنتو شورتکات</title>
-  <meta name="description" content="شورتکات‌های یک‌لمسی با چیدمان بنتو گرید؛ گالری آماده، سازندهٔ زنجیرهٔ اکشن، تایمر تمرکز، کارت QR برای دوستان و نصب PWA.">
-  <link rel="icon" type="image/png" href="icon-192.png">
-  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>تَپ‌کارت — میان‌برهای هوشمند</title>
+  <meta name="description" content="تَپ‌کارت؛ میان‌برهای یک‌لمسی با چیدمان بنتو گرید: گالری آماده، سازندهٔ زنجیرهٔ اکشن، تایمر تمرکز، کارت QR برای دوستان و نصب PWA.">
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2.1">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.1">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.1">
   <link rel="manifest" href="manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="بنتو">
-  <link rel="stylesheet" href="styles.css?v=2">
+  <meta name="apple-mobile-web-app-title" content="تَپ‌کارت">
+  <link rel="stylesheet" href="styles.css?v=2.1">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -21,9 +22,9 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-logo-wrap"><img class="brand-logo" src="icon-192.png" alt="" width="46" height="46"></span>
+        <span class="brand-logo-wrap"><img class="brand-logo" src="icon-192.png?v=2.1" alt="تَپ‌کارت" width="46" height="46"></span>
         <div class="brand-copy">
-          <h1>بنتو شورتکات <span class="brand-badge">۲</span></h1>
+          <h1>تَپ‌کارت <span class="brand-badge">۲</span></h1>
           <p class="status-line"><span class="status-dot" aria-hidden="true"></span><span id="statusLine">آمادهٔ شورتکات‌های یک‌لمسی</span></p>
         </div>
       </div>
@@ -78,7 +79,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/></svg>
       </span>
       <div class="install-banner-copy">
-        <strong>بنتو را روی گوشی نصب کن</strong>
+        <strong>تَپ‌کارت را روی گوشی نصب کن</strong>
         <span>یک لمس تا اجرا، حتی بدون اینترنت و آیکون روی صفحهٔ اصلی.</span>
       </div>
       <button type="button" class="mini-btn accent" id="installBannerBtn">نصب</button>
@@ -376,7 +377,7 @@
     <div class="sheet-head">
       <div>
         <p class="sheet-eyebrow">نصب روی گوشی</p>
-        <h2 id="installHeading">بنتو را نصب کن</h2>
+        <h2 id="installHeading">تَپ‌کارت را نصب کن</h2>
       </div>
       <button class="sheet-close" type="button" data-close-sheet aria-label="بستن">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
@@ -436,13 +437,13 @@
 
   <script>
     window.BENTO_PWA = true;
-    window.BENTO_BUILD = 'pwa-v2';
+    window.BENTO_BUILD = 'tapcard-v2.1';
     window.__bentoClipboardWrite = function (text) {
       if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
       return Promise.reject(new Error('clipboard unavailable'));
     };
   </script>
-  <script src="qrcode.min.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="qrcode.min.js?v=2.1"></script>
+  <script src="app.js?v=2.1"></script>
 </body>
 </html>

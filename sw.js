@@ -1,15 +1,22 @@
-/* Bento Shortcuts PWA service worker (v2).
+/* TapCard (تَپ‌کارت) PWA service worker (v2.1).
+   All precache paths are relative so the app works at any sub-path
+   (e.g. /bento-shortcuts/ or /tapcard/ after a repo rename).
    When you edit the app files, bump CACHE_VERSION so installed copies update. */
-const CACHE_VERSION = 'bento-shortcuts-v2.0.0';
+const CACHE_VERSION = 'tapcard-v2.1.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2',
-  './app.js?v=2',
-  './qrcode.min.js?v=2',
+  './styles.css?v=2.1',
+  './app.js?v=2.1',
+  './qrcode.min.js?v=2.1',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './icon-192.png?v=2.1',
+  './icon-512.png?v=2.1',
+  './favicon.png?v=2.1',
+  './apple-touch-icon.png?v=2.1',
+  './fonts/vazirmatn-arabic.woff2',
+  './fonts/vazirmatn-latin.woff2',
+  './fonts/vazirmatn-latin-ext.woff2'
 ];
 
 self.addEventListener('install', (event) => {

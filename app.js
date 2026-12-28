@@ -11,7 +11,8 @@
     const K_TIMER = 'bentoShortcuts.session.timer';
     const K_STATS = 'bentoShortcuts.v2.stats';
     const K_PREFS = 'bentoShortcuts.v2.prefs';
-    const BASE_TITLE = 'بنتو شورتکات';
+    const BASE_TITLE = 'تَپ‌کارت';
+    const FULL_TITLE = 'تَپ‌کارت — میان‌برهای هوشمند';
 
     const SIZES = ['1x1', '2x1', '2x2'];
     const SIZE_OPTIONS = [
@@ -34,6 +35,7 @@
       { id: 'focus', label: 'تمرکز', color: '#B69CFF' },
       { id: 'smart', label: 'هوشمند', color: '#6EE7B7' }
     ];
+    const CATEGORY_ICON = { all: 'grid', daily: 'sun', comms: 'chat', focus: 'bolt', smart: 'sparkles' };
     const CATEGORY_MAP = {};
     CATEGORIES.forEach(function (c) { CATEGORY_MAP[c.id] = c; });
     const FILTERS = [{ id: 'all', label: 'همه' }].concat(CATEGORIES);
@@ -122,7 +124,7 @@
       },
       {
         id: 'webhook', title: 'وب‌هوک هوشمند', subtitle: 'تست اتصال API', icon: 'webhook', size: '2x1', theme: 'coral', category: 'smart',
-        actions: [{ type: 'webhook', url: 'https://httpbin.org/post', method: 'POST', body: '{"source":"Bento Shortcuts","message":"سلام از بنتو"}', headers: '', noCors: false }]
+        actions: [{ type: 'webhook', url: 'https://httpbin.org/post', method: 'POST', body: '{"source":"TapCard","message":"سلام از تَپ‌کارت"}', headers: '', noCors: false }]
       },
       {
         id: 'sos', title: 'کمک سریع', subtitle: 'موقعیت + پیامک', icon: 'shield', size: '2x1', theme: 'mint', category: 'comms',
@@ -148,7 +150,7 @@
       },
       {
         id: 'share', title: 'اشتراک‌گذاری سریع', subtitle: 'متن آماده', icon: 'share', size: '1x1', theme: 'lilac', category: 'comms',
-        actions: [{ type: 'share', text: 'سلام! این یک پیام آزمایشی از بنتو شورتکات است.' }]
+        actions: [{ type: 'share', text: 'سلام! این یک پیام آزمایشی از تَپ‌کارت است.' }]
       },
       {
         id: 'rest', title: 'یک نفس عمیق', subtitle: 'پیام صوتی کوتاه', icon: 'speaker', size: '2x1', theme: 'cream', category: 'focus',
@@ -186,7 +188,7 @@
       { gid: 'g_time', category: 'smart', title: 'الان ساعت چنده؟', subtitle: 'کپی ساعت با متغیر هوشمند', icon: 'clock', size: '1x1', theme: 'indigo',
         actions: [{ type: 'copy', text: 'الان ساعت {time} است ⏰' }] },
       { gid: 'g_hook', category: 'smart', title: 'وب‌هوک با ورودی', subtitle: 'POST همراه متغیرها', icon: 'webhook', size: '2x1', theme: 'coral',
-        runtimeInput: { enabled: true, label: 'پیام برای وب‌هوک', placeholder: 'سلام از بنتو' },
+        runtimeInput: { enabled: true, label: 'پیام برای وب‌هوک', placeholder: 'سلام از تَپ‌کارت' },
         actions: [{ type: 'webhook', url: 'https://httpbin.org/post', method: 'POST', body: '{"at":"{date} {time}","text":"{{input}}","title":"{{title}}"}', headers: '', noCors: false }] },
       { gid: 'g_read', category: 'smart', title: 'بلند بخوان', subtitle: 'ورودی را با صدا بخوان', icon: 'speaker', size: '2x1', theme: 'cream',
         runtimeInput: { enabled: true, label: 'متن برای خواندن', placeholder: 'امروز یک روز خوب است' },
@@ -222,12 +224,18 @@
       const sec = s % 60;
       return toFa(String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0'));
     }
-    function icon(name, cls) {
-      return '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.bolt) + '</svg>';
+    function icon(name, cls, opts) {
+      const key = ICONS[name] ? name : 'bolt';
+      const body = ICONS[key];
+      const duo = !!(opts && opts.duo);
+      const clsName = ['ico', 'ico-' + key, cls || ''].filter(Boolean).join(' ');
+      const duoTone = duo ? '<g class="ico-duo" fill="currentColor" stroke="none">' + body + '</g>' : '';
+      return '<svg class="' + clsName + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        duoTone + '<g class="ico-line">' + body + '</g></svg>';
     }
     function iconMarkup(value) {
       const key = String(value || 'bolt');
-      if (ICONS[key]) return icon(key);
+      if (ICONS[key]) return icon(key, '', { duo: true });
       return '<span class="tile-emoji" aria-hidden="true">' + esc(key || '⚡') + '</span>';
     }
     function deepClone(value) { return JSON.parse(JSON.stringify(value)); }
@@ -371,7 +379,7 @@
         case 'sms': return { type: 'sms', phone: '', text: '' };
         case 'whatsapp': return { type: 'whatsapp', phone: '', text: '' };
         case 'timer': return { type: 'timer', minutes: 25, label: '' };
-        case 'webhook': return { type: 'webhook', url: '', method: 'POST', body: '{"message":"سلام از بنتو"}', headers: '', noCors: false };
+        case 'webhook': return { type: 'webhook', url: '', method: 'POST', body: '{"message":"سلام از تَپ‌کارت"}', headers: '', noCors: false };
         case 'share': return { type: 'share', text: '' };
         case 'speak': return { type: 'speak', text: '' };
         case 'location': return { type: 'location' };
@@ -618,9 +626,13 @@
     function categoryOf(item) {
       return CATEGORY_MAP[inferCategory(item)] || CATEGORIES[0];
     }
+    function catBadge(catId) {
+      const id = CATEGORY_ICON[catId] ? catId : 'daily';
+      return '<i class="cat-badge cat-' + id + '" aria-hidden="true">' + icon(CATEGORY_ICON[id]) + '</i>';
+    }
     function catChip(item) {
       const c = categoryOf(item);
-      return '<span class="tile-cat"><i class="cat-dot cat-' + c.id + '"></i><em>' + esc(c.label) + '</em></span>';
+      return '<span class="tile-cat">' + catBadge(c.id) + '<em>' + esc(c.label) + '</em></span>';
     }
     function getTimerMeta(item) {
       const action = item && item.actions ? item.actions.find(function (a) { return a.type === 'timer'; }) : null;
@@ -694,11 +706,48 @@
       enabled.forEach(function (it) { const id = inferCategory(it); if (counts[id] !== undefined) counts[id] += 1; });
       filterRow.innerHTML = FILTERS.map(function (f) {
         const active = activeCategory === f.id;
-        const dot = f.id === 'all' ? '' : '<i class="cat-dot cat-' + f.id + '"></i>';
+        const dot = catBadge(f.id);
         return '<button type="button" class="filter-pill' + (active ? ' is-active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" data-filter="' + f.id + '">' +
           dot + '<span>' + esc(f.label) + '</span><span class="filter-count">' + toFa(counts[f.id] || 0) + '</span></button>';
       }).join('');
     }
+    const RECENT_EMPTY_ART =
+      '<svg class="recent-empty-art" viewBox="0 0 240 96" fill="none" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="reArtViolet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B8CFF"/><stop offset="1" stop-color="#4E8CFF"/></linearGradient>' +
+          '<linearGradient id="reArtCoral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9A6B"/><stop offset="1" stop-color="#FF6B9E"/></linearGradient>' +
+          '<linearGradient id="reArtGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".04"/></linearGradient>' +
+          '<radialGradient id="reArtGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#8B7CFF" stop-opacity=".42"/><stop offset=".65" stop-color="#5AC8FA" stop-opacity=".12"/><stop offset="1" stop-color="#5AC8FA" stop-opacity="0"/></radialGradient>' +
+        '</defs>' +
+        '<ellipse cx="120" cy="48" rx="104" ry="42" fill="url(#reArtGlow)"/>' +
+        '<path class="re-art-orbit" d="M66 82c26 12 82 12 108 0" stroke="currentColor" stroke-opacity=".28" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 7"/>' +
+        '<g class="re-art-tile re-art-tile-a" transform="rotate(-8 54 46)">' +
+          '<rect x="24" y="22" width="60" height="48" rx="16" fill="url(#reArtViolet)"/>' +
+          '<rect x="26.5" y="24.5" width="55" height="20" rx="10" fill="#fff" opacity=".2"/>' +
+          '<rect x="25" y="23" width="58" height="46" rx="15" stroke="#fff" stroke-opacity=".32" stroke-width="1.4"/>' +
+          '<path d="M57 32l-11 14h7.5l-1.4 12 11.4-15.4h-7.8L57 32Z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="re-art-tile re-art-tile-c" transform="rotate(8 186 46)">' +
+          '<rect x="156" y="22" width="60" height="48" rx="16" fill="url(#reArtCoral)"/>' +
+          '<rect x="158.5" y="24.5" width="55" height="20" rx="10" fill="#fff" opacity=".2"/>' +
+          '<rect x="157" y="23" width="58" height="46" rx="15" stroke="#fff" stroke-opacity=".32" stroke-width="1.4"/>' +
+          '<path d="M173 36.5a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-11l-7 5.5V50.5h-2a3 3 0 0 1-3-3v-11Z" fill="#fff" fill-opacity=".92"/>' +
+          '<circle cx="180" cy="42" r="1.7" fill="#E8607B"/><circle cx="186.5" cy="42" r="1.7" fill="#E8607B"/><circle cx="193" cy="42" r="1.7" fill="#E8607B"/>' +
+        '</g>' +
+        '<g class="re-art-orb">' +
+          '<circle cx="120" cy="46" r="25" fill="url(#reArtGlass)" stroke="#fff" stroke-opacity=".26" stroke-width="1.4"/>' +
+          '<circle cx="120" cy="46" r="25" stroke="#fff" stroke-opacity=".12" stroke-width="5" stroke-dasharray="44 113" stroke-linecap="round" transform="rotate(-90 120 46)"/>' +
+          '<path d="M114 37v18l15-9-15-9Z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="re-art-sparks" fill="#fff">' +
+          '<circle cx="104" cy="14" r="2.2" opacity=".75"/>' +
+          '<circle cx="140" cy="16" r="1.4" opacity=".5"/>' +
+          '<circle cx="120" cy="8" r="1.2" opacity=".4"/>' +
+          '<path d="M86 14l1.2 2.6L90 17.8l-2.8 1.2L86 21.6l-1.2-2.6L82 17.8l2.8-1.2L86 14Z" opacity=".65"/>' +
+          '<path d="M153 8l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9.9-2Z" opacity=".55"/>' +
+        '</g>' +
+      '</svg>';
+
     function renderDashboard() {
       const today = dateKey(new Date());
       const todayCount = Number(stats.days && stats.days[today]) || 0;
@@ -740,7 +789,13 @@
           '<span class="recent-play" aria-hidden="true">' + icon('play') + '</span>' +
         '</button>';
       }).filter(Boolean).join('');
-      recentList.innerHTML = recent || '<div class="recent-empty">هنوز شورتکاتی اجرا نکردی.<br>یکی از کارت‌های پایین را بزن تا اینجا ثبت شود.</div>';
+      recentList.innerHTML = recent || (
+        '<div class="recent-empty">' +
+          RECENT_EMPTY_ART +
+          '<strong>هنوز اجرایی ثبت نشده</strong>' +
+          '<span>یکی از کارت‌های پایین را لمس کن تا اینجا برای اجرای دوباره ظاهر شود.</span>' +
+        '</div>'
+      );
     }
     function renderAll() {
       items = loadItems();
@@ -939,7 +994,7 @@
     }
     function notifyTimerDone(label) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png', tag: 'bento-timer' };
+      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png?v=2.1', tag: 'tapcard-timer' };
       if (IS_PWA && navigator.serviceWorker && navigator.serviceWorker.ready) {
         try {
           navigator.serviceWorker.ready.then(function (registration) {
@@ -1001,7 +1056,7 @@
       if (activeTimer && activeTimer.running) {
         document.title = formatTime(Math.max(0, (activeTimer.endsAt - Date.now()) / 1000)) + ' · ' + BASE_TITLE;
       } else {
-        document.title = BASE_TITLE;
+        document.title = FULL_TITLE;
       }
     }
     function updateTimerUI() {
@@ -1143,7 +1198,7 @@
         '<div class="step-rail" aria-hidden="true"><span class="step-num">' + toFa(index + 1) + '</span><span class="step-line"></span></div>' +
         '<div class="step-main">' +
           '<div class="action-head">' +
-            '<span class="step-type-icon" aria-hidden="true">' + icon(typeIcon) + '</span>' +
+            '<span class="step-type-icon" aria-hidden="true">' + icon(typeIcon, '', { duo: true }) + '</span>' +
             '<select class="action-type" data-field="type" aria-label="نوع اکشن">' + options + '</select>' +
             '<div class="action-tools">' +
               '<button type="button" class="tool-btn" data-action-up aria-label="انتقال به بالا" title="بالا"' + (index === 0 ? ' disabled' : '') + '>' + icon('chevronUp') + '</button>' +
@@ -1169,7 +1224,7 @@
       if (!draft) return;
       const named = ICON_PICKER.map(function (name) {
         const selected = draft.icon === name;
-        return '<button type="button" class="icon-opt' + (selected ? ' is-selected' : '') + '" data-icon-choice="' + name + '" aria-label="' + esc(ICON_LABELS[name] || name) + '" aria-pressed="' + selected + '">' + icon(name) + '</button>';
+        return '<button type="button" class="icon-opt' + (selected ? ' is-selected' : '') + '" data-icon-choice="' + name + '" aria-label="' + esc(ICON_LABELS[name] || name) + '" aria-pressed="' + selected + '">' + icon(name, '', { duo: true }) + '</button>';
       }).join('');
       const emojis = EMOJI_PICKER.map(function (e) {
         const selected = draft.icon === e;
@@ -1195,7 +1250,7 @@
       if (!draft) return;
       categoryPicker.innerHTML = CATEGORIES.map(function (c) {
         const selected = draft.category === c.id;
-        return '<button type="button" class="size-opt cat-opt' + (selected ? ' is-selected' : '') + '" data-cat-choice="' + c.id + '" aria-pressed="' + selected + '"><i class="cat-dot cat-' + c.id + '"></i><span>' + esc(c.label) + '</span></button>';
+        return '<button type="button" class="size-opt cat-opt' + (selected ? ' is-selected' : '') + '" data-cat-choice="' + c.id + '" aria-pressed="' + selected + '>' + catBadge(c.id) + '<span>' + esc(c.label) + '</span></button>';
       }).join('');
     }
     function openBuilder(existing) {
@@ -1357,7 +1412,7 @@
           '<span class="g-icon">' + iconMarkup(g.icon) + '</span>' +
           '<div class="g-preview-copy"><h3>' + esc(g.title) + '</h3><p>' + esc(g.subtitle || '') + '</p></div>' +
         '</div>' +
-        '<div class="g-meta"><span class="g-cat"><i class="cat-dot cat-' + cat.id + '"></i>' + esc(cat.label) + '</span>' + rt + '</div>' +
+        '<div class="g-meta"><span class="g-cat">' + catBadge(cat.id) + esc(cat.label) + '</span>' + rt + '</div>' +
         chainPreviewHtml(g.actions) +
         '<div class="g-actions"><button type="button" class="g-add' + (added ? ' is-added' : '') + '" data-gallery-add="' + esc(g.gid) + '">' + icon(added ? 'check' : 'plus') + '<span>' + (added ? 'افزوده شد · دوباره اضافه کن' : 'افزودن به برد') + '</span></button></div>' +
       '</article>';
@@ -1369,7 +1424,7 @@
       GALLERY.forEach(function (g) { if (counts[g.category] !== undefined) counts[g.category] += 1; });
       galleryTabs.innerHTML = FILTERS.map(function (f) {
         const active = galleryCategory === f.id;
-        const dot = f.id === 'all' ? '' : '<i class="cat-dot cat-' + f.id + '"></i>';
+        const dot = catBadge(f.id);
         return '<button type="button" class="filter-pill' + (active ? ' is-active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" data-gallery-filter="' + f.id + '">' + dot + '<span>' + esc(f.label) + '</span><span class="filter-count">' + toFa(counts[f.id] || 0) + '</span></button>';
       }).join('');
       const list = GALLERY.filter(function (g) { return galleryCategory === 'all' || g.category === galleryCategory; });
@@ -1458,7 +1513,7 @@
       let html = '<div class="share-preview theme-' + esc(item.theme || 'indigo') + '">' +
         '<span class="g-icon">' + iconMarkup(item.icon) + '</span>' +
         '<div class="g-preview-copy"><h3>' + esc(item.title) + '</h3><p>' + esc(item.subtitle || summaryText(item)) + '</p>' +
-          '<div class="manage-preview-sub"><i class="cat-dot cat-' + cat.id + '"></i><span>' + esc(cat.label) + '</span></div>' +
+          '<div class="manage-preview-sub">' + catBadge(cat.id) + '<span>' + esc(cat.label) + '</span></div>' +
         '</div>' +
       '</div>';
       html += '<div class="share-chain"><span class="share-chain-label">مراحل اجرای این شورتکات</span>' + chainPreviewHtml(item.actions) + '</div>' + rt;
@@ -1477,7 +1532,7 @@
           '<button type="button" class="btn secondary" data-share-copy-json>' + icon('clipboard') + ' کپی کد JSON</button>' +
         '</div>';
       }
-      html += '<p class="hint share-note">دوستت با باز کردن لینک یا اسکن QR، شورتکات را می‌بیند و با یک لمس به بنتوی خودش اضافه می‌کند.</p>';
+      html += '<p class="hint share-note">دوستت با باز کردن لینک یا اسکن QR، شورتکات را می‌بیند و با یک لمس به تَپ‌کارت خودش اضافه می‌کند.</p>';
       shareBody.innerHTML = html;
       openSheet(shareSheet);
       const scroller = shareSheet.querySelector('.sheet-body');
@@ -1495,17 +1550,17 @@
       let steps;
       if (isIOS) {
         steps = [
-          'بنتو را در <strong>Safari</strong> باز کن.',
+          'تَپ‌کارت را در <strong>Safari</strong> باز کن.',
           'روی دکمهٔ <strong>اشتراک‌گذاری</strong> (مربع با فلش رو به بالا) بزن.',
           'گزینهٔ <strong>Add to Home Screen / افزودن به صفحهٔ اصلی</strong> را انتخاب کن.',
-          'نام «بنتو» را تأیید کن؛ آیکون روی صفحهٔ اصلی ظاهر می‌شود.'
+          'نام «تَپ‌کارت» را تأیید کن؛ آیکون روی صفحهٔ اصلی ظاهر می‌شود.'
         ];
       } else if (isAndroid) {
         steps = [
           'اگر دکمهٔ نصب در بالای صفحه فعال است، همان را بزن؛ وگرنه منوی <strong>⋮</strong> مرورگر Chrome را باز کن.',
           'گزینهٔ <strong>Install app / نصب برنامه</strong> یا <strong>Add to Home screen / افزودن به صفحهٔ اصلی</strong> را بزن.',
           'در پنجرهٔ تأیید، <strong>Install / نصب</strong> را بزن.',
-          'بنتو مثل یک اپ واقعی باز می‌شود؛ حتی بدون اینترنت و روی صفحهٔ اصلی.'
+          'تَپ‌کارت مثل یک اپ واقعی باز می‌شود؛ حتی بدون اینترنت و روی صفحهٔ اصلی.'
         ];
       } else {
         steps = [
@@ -1522,16 +1577,16 @@
       if (!installBody) return;
       let html = '';
       if (isStandalone()) {
-        html += '<div class="install-status"><span class="install-status-icon">' + icon('check') + '</span><span>بنتو روی همین دستگاه نصب شده و در حالت اپ اجرا می‌شود.</span></div>';
+        html += '<div class="install-status"><span class="install-status-icon">' + icon('check') + '</span><span>تَپ‌کارت روی همین دستگاه نصب شده و در حالت اپ اجرا می‌شود.</span></div>';
       } else if (deferredInstallPrompt) {
-        html += '<div class="install-status"><span class="install-status-icon">' + icon('download') + '</span><span>مرورگر آمادهٔ نصب است؛ با یک لمس بنتو را روی گوشی نصب کن.</span></div>';
-        html += '<div class="install-actions" style="margin-bottom:14px"><button type="button" class="btn primary" data-install-native>' + icon('download') + ' نصب فوری بنتو</button></div>';
+        html += '<div class="install-status"><span class="install-status-icon">' + icon('download') + '</span><span>مرورگر آمادهٔ نصب است؛ با یک لمس تَپ‌کارت را روی گوشی نصب کن.</span></div>';
+        html += '<div class="install-actions" style="margin-bottom:14px"><button type="button" class="btn primary" data-install-native>' + icon('download') + ' نصب فوری تَپ‌کارت</button></div>';
       } else {
         html += '<div class="install-status"><span class="install-status-icon">' + icon('smartphone') + '</span><span>برای نصب، فقط چند قدم ساده در مرورگر گوشی مانده.</span></div>';
       }
       html += '<div class="install-steps">' + installStepsHtml() + '</div>';
       html += '<div class="install-actions">' +
-        '<button type="button" class="btn secondary" data-install-copy-link>' + icon('copy') + ' کپی لینک بنتو برای دوستان</button>' +
+        '<button type="button" class="btn secondary" data-install-copy-link>' + icon('copy') + ' کپی لینک تَپ‌کارت برای دوستان</button>' +
         '<button type="button" class="btn secondary" data-close-sheet>بستن</button>' +
       '</div>';
       installBody.innerHTML = html;
@@ -1683,7 +1738,7 @@
         obj = obj[0];
       }
       if (!obj || typeof obj !== 'object') throw new Error('اطلاعات شورتکات معتبر نیست.');
-      if (obj.app && obj.app !== 'bento-shortcuts') throw new Error('این فایل مربوط به بنتو شورتکات نیست.');
+      if (obj.app && obj.app !== 'bento-shortcuts') throw new Error('این فایل مربوط به تَپ‌کارت نیست.');
       const raw = obj.shortcut && typeof obj.shortcut === 'object' ? obj.shortcut : obj;
       const item = cleanItem(raw, null);
       if (!item) throw new Error('اطلاعات شورتکات کامل نیست.');
@@ -1704,8 +1759,8 @@
       if (navigator.share) {
         try {
           await navigator.share({
-            title: 'شورتکات ' + item.title + ' از بنتو',
-            text: 'این شورتکات را در بنتو باز کن و با یک لمس اضافه کن:',
+            title: 'شورتکات ' + item.title + ' از تَپ‌کارت',
+            text: 'این شورتکات را در تَپ‌کارت باز کن و با یک لمس اضافه کن:',
             url: url
           });
           return;
@@ -1732,7 +1787,7 @@
     function renderImportPreview(item) {
       pendingImport = item;
       const cat = categoryOf(item);
-      importBody.innerHTML = '<div class="share-preview theme-' + esc(item.theme || 'indigo') + '"><span class="g-icon">' + iconMarkup(item.icon) + '</span><div class="g-preview-copy"><h3>' + esc(item.title) + '</h3><p>' + esc(item.subtitle || summaryText(item)) + '</p><div class="manage-preview-sub"><i class="cat-dot cat-' + cat.id + '"></i><span>' + esc(cat.label) + '</span></div></div></div>' +
+      importBody.innerHTML = '<div class="share-preview theme-' + esc(item.theme || 'indigo') + '"><span class="g-icon">' + iconMarkup(item.icon) + '</span><div class="g-preview-copy"><h3>' + esc(item.title) + '</h3><p>' + esc(item.subtitle || summaryText(item)) + '</p><div class="manage-preview-sub">' + catBadge(cat.id) + '<span>' + esc(cat.label) + '</span></div></div></div>' +
         '<div class="share-chain"><span class="share-chain-label">مراحل این شورتکات</span>' + chainPreviewHtml(item.actions) + '</div>' +
         (item.runtimeInput && item.runtimeInput.enabled ? '<div class="g-meta" style="margin-top:8px"><span class="g-runtime">' + icon('edit') + ' با ورودی هنگام اجرا</span></div>' : '') +
         '<p class="hint" style="margin:10px 0 4px">این شورتکات به انتهای گرید اضافه می‌شود؛ بعداً می‌توانی ویرایش، غیرفعال یا حذفش کنی.</p>' +
@@ -1781,7 +1836,7 @@
       pendingImport = null;
       closeSheets();
       renderAll();
-      showToast('شورتکات به بنتو اضافه شد', 'success');
+      showToast('شورتکات به تَپ‌کارت اضافه شد', 'success');
     }
     function handleHashImport() {
       const href = String(location.href || '');
@@ -1836,7 +1891,7 @@
       let html = '<div class="manage-preview theme-' + esc(item.theme || 'indigo') + '">' +
         '<span class="preview-icon">' + iconMarkup(item.icon) + '</span>' +
         '<div><h3>' + esc(item.title) + '</h3><p>' + esc(summaryText(item)) + '</p>' +
-        '<div class="manage-preview-sub"><i class="cat-dot cat-' + cat.id + '"></i><span>' + esc(cat.label) + '</span>' +
+        '<div class="manage-preview-sub">' + catBadge(cat.id) + '<span>' + esc(cat.label) + '</span>' +
         (item.runtimeInput && item.runtimeInput.enabled ? '<span>· با ورودی هنگام اجرا</span>' : '') + '</div></div>' +
       '</div>';
       html += '<div class="manage-row">' +
@@ -1857,9 +1912,9 @@
         '<button class="btn danger-ghost" type="button" data-manage-delete>حذف شورتکات</button>' +
       '</div>';
       if (IS_PWA) {
-        html += '<p class="hint">دوستت با باز کردن لینک، همین کارت را می‌بیند و با یک لمس به بنتو اضافه می‌کند.</p>';
+        html += '<p class="hint">دوستت با باز کردن لینک، همین کارت را می‌بیند و با یک لمس به تَپ‌کارت اضافه می‌کند.</p>';
       } else {
-        html += '<p class="hint">برای فرستادن به دوستان، نسخه PWA بنتو را با آن‌ها به اشتراک بگذار و این کد را در «ورود شورتکات» بچسبان.</p>';
+        html += '<p class="hint">برای فرستادن به دوستان، نسخه PWA تَپ‌کارت را با آن‌ها به اشتراک بگذار و این کد را در «ورود شورتکات» بچسبان.</p>';
       }
       if (manageDeleteArmed) {
         html += '<div class="delete-confirm"><p>این شورتکات از دستگاه حذف شود؟ ' + (item.isBuiltin ? 'شورتکات پیش‌فرض با «بازنشانی همه» برمی‌گردد.' : 'این کار قابل برگشت نیست.') + '</p>' +
@@ -2624,7 +2679,7 @@
           try { url = buildShareUrl(currentShareItem); } catch (err) { showToast(err.message, 'error'); return; }
           if (navigator.share) {
             try {
-              await navigator.share({ title: 'شورتکات ' + currentShareItem.title + ' از بنتو', text: 'این شورتکات را در بنتو باز کن و با یک لمس اضافه کن:', url: url });
+              await navigator.share({ title: 'شورتکات ' + currentShareItem.title + ' از تَپ‌کارت', text: 'این شورتکات را در تَپ‌کارت باز کن و با یک لمس اضافه کن:', url: url });
               return;
             } catch (err) { if (err && err.name === 'AbortError') return; }
           }
@@ -2638,7 +2693,7 @@
         if (e.target.closest('[data-install-copy-link]')) {
           const url = String(location.href || '').split('#')[0];
           const ok = await copyText(url);
-          if (ok) showToast('لینک بنتو کپی شد؛ برای دوستت بفرست.', 'success');
+          if (ok) showToast('لینک تَپ‌کارت کپی شد؛ برای دوستت بفرست.', 'success');
           else openCopyFallback(url);
         }
       });
@@ -2664,7 +2719,7 @@
       });
       runShareAction.addEventListener('click', async function () {
         if (!lastRunResult) return;
-        const res = await shareText(lastRunResult, 'خروجی بنتو');
+        const res = await shareText(lastRunResult, 'خروجی تَپ‌کارت');
         if (res === 'shared') showToast('اشتراک‌گذاری شد', 'success');
         else if (res === 'copied') showToast('متن کپی شد؛ می‌توانی بفرستی.', 'success');
         else if (res === 'copy-failed') openCopyFallback(lastRunResult);
@@ -2970,7 +3025,7 @@
       window.addEventListener('appinstalled', function () {
         installBtn.hidden = true;
         if (installBanner) installBanner.hidden = true;
-        showToast('بنتو شورتکات نصب شد ✓', 'success');
+        showToast('تَپ‌کارت نصب شد ✓', 'success');
         if (activeSheet === installSheet) renderInstallGuide();
       });
       if (isStandalone()) {
