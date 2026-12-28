@@ -2,14 +2,14 @@
   "id": "./",
   "name": "بنتو شورتکات",
   "short_name": "بنتو",
-  "description": "شورتکات‌های یک‌لمسی با چیدمان بنتو گرید: کپی سریع، تایمر تمرکز، وب‌هوک، تماس و پیامک.",
+  "description": "شورتکات‌های یک‌لمسی با چیدمان بنتو گرید: گالری آماده، زنجیرهٔ اکشن بصری، تایمر تمرکز، کارت QR برای دوستان، آمار اجرا و وب‌هوک.",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F5F5F7",
-  "theme_color": "#F5F5F7",
+  "background_color": "#07080E",
+  "theme_color": "#07080E",
   "categories": ["productivity", "utilities"],
   "icons": [
     {

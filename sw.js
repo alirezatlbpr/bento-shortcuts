@@ -1,9 +1,12 @@
-/* Bento Shortcuts PWA service worker.
-   When you edit index.html or the icons, bump CACHE_VERSION so installed copies update. */
-const CACHE_VERSION = 'bento-shortcuts-v1';
+/* Bento Shortcuts PWA service worker (v2).
+   When you edit the app files, bump CACHE_VERSION so installed copies update. */
+const CACHE_VERSION = 'bento-shortcuts-v2.0.0';
 const ASSETS = [
   './',
   './index.html',
+  './styles.css?v=2',
+  './app.js?v=2',
+  './qrcode.min.js?v=2',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
