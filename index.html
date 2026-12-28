@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#07080E" id="metaTheme">
   <title>تَپ‌کارت — میان‌برهای هوشمند</title>
   <meta name="description" content="تَپ‌کارت؛ میان‌برهای یک‌لمسی با چیدمان بنتو گرید: گالری آماده، سازندهٔ زنجیرهٔ اکشن، تایمر تمرکز، کارت QR برای دوستان و نصب PWA.">
-  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2.1">
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.1">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.1">
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2.2">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.2">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.2">
   <link rel="manifest" href="manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="تَپ‌کارت">
-  <link rel="stylesheet" href="styles.css?v=2.1">
+  <link rel="stylesheet" href="styles.css?v=2.2">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -22,12 +22,12 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-logo-wrap"><img class="brand-logo" src="icon-192.png?v=2.1" alt="تَپ‌کارت" width="46" height="46"></span>
+        <span class="brand-logo-wrap"><img class="brand-logo" src="icon-192.png?v=2.2" alt="تَپ‌کارت" width="44" height="44"></span>
         <div class="brand-copy">
           <h1>تَپ‌کارت <span class="brand-badge">۲</span></h1>
-          <p class="status-line"><span class="status-dot" aria-hidden="true"></span><span id="statusLine">آمادهٔ شورتکات‌های یک‌لمسی</span></p>
         </div>
       </div>
+      <p class="status-line" id="headerStatus"><span class="status-dot" aria-hidden="true"></span><span id="statusLine">آمادهٔ شورتکات‌های یک‌لمسی</span></p>
       <div class="top-actions">
         <button class="icon-btn" id="themeBtn" type="button" aria-label="تغییر تم" title="تغییر تم">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -435,15 +435,58 @@
 
   <a class="native-link" id="nativeLink" href="https://example.com" tabindex="-1" aria-hidden="true">link</a>
 
+  <svg class="svg-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <linearGradient id="tmTickGrad" gradientUnits="userSpaceOnUse" x1="22" y1="100" x2="178" y2="100">
+        <stop offset="0" stop-color="#2EE6C5"/>
+        <stop offset=".36" stop-color="#4FD8FF"/>
+        <stop offset=".68" stop-color="#8B7CFF"/>
+        <stop offset="1" stop-color="#FF8C8C"/>
+      </linearGradient>
+      <linearGradient id="tmArcGrad" gradientUnits="userSpaceOnUse" x1="36" y1="164" x2="164" y2="36">
+        <stop offset="0" stop-color="#3FE6C8"/>
+        <stop offset=".42" stop-color="#5AC8FA"/>
+        <stop offset=".74" stop-color="#8B7CFF"/>
+        <stop offset="1" stop-color="#FF8C8C"/>
+      </linearGradient>
+      <radialGradient id="tmFaceGrad" cx=".42" cy=".3" r=".86">
+        <stop offset="0" stop-color="#343C75"/>
+        <stop offset=".46" stop-color="#1B1E39"/>
+        <stop offset="1" stop-color="#0A0B15"/>
+      </radialGradient>
+      <radialGradient id="tmCoreGrad" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#8B7CFF" stop-opacity=".30"/>
+        <stop offset=".62" stop-color="#5AC8FA" stop-opacity=".08"/>
+        <stop offset="1" stop-color="#5AC8FA" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="tmHaloGrad" cx=".5" cy=".5" r=".5">
+        <stop offset=".52" stop-color="#8B7CFF" stop-opacity=".30"/>
+        <stop offset=".8" stop-color="#5AC8FA" stop-opacity=".12"/>
+        <stop offset="1" stop-color="#5AC8FA" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="tmSpecGrad" gradientUnits="userSpaceOnUse" x1="100" y1="36" x2="100" y2="164">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity=".58"/>
+        <stop offset=".42" stop-color="#FFFFFF" stop-opacity=".06"/>
+        <stop offset=".72" stop-color="#8B7CFF" stop-opacity=".12"/>
+        <stop offset="1" stop-color="#FF8C8C" stop-opacity=".22"/>
+      </linearGradient>
+      <radialGradient id="tmCapGrad" cx=".5" cy=".5" r=".5">
+        <stop offset="0" stop-color="#FFFFFF" stop-opacity=".95"/>
+        <stop offset=".34" stop-color="#8FE4FF" stop-opacity=".55"/>
+        <stop offset="1" stop-color="#8FE4FF" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
+  </svg>
+
   <script>
     window.BENTO_PWA = true;
-    window.BENTO_BUILD = 'tapcard-v2.1';
+    window.BENTO_BUILD = 'tapcard-v2.2';
     window.__bentoClipboardWrite = function (text) {
       if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
       return Promise.reject(new Error('clipboard unavailable'));
     };
   </script>
-  <script src="qrcode.min.js?v=2.1"></script>
-  <script src="app.js?v=2.1"></script>
+  <script src="qrcode.min.js?v=2.2"></script>
+  <script src="app.js?v=2.2"></script>
 </body>
 </html>

@@ -640,6 +640,29 @@
       const label = String((action && action.label) || (item && item.title) || 'تایمر').trim() || 'تایمر';
       return { minutes: minutes, label: label };
     }
+    function buildTimerDial() {
+      let ticks = '';
+      for (let i = 0; i < 60; i++) {
+        const a = (i * 6) * Math.PI / 180;
+        const major = i % 5 === 0;
+        const r1 = major ? 76 : 81;
+        const r2 = 89;
+        const x1 = 100 + r1 * Math.sin(a), y1 = 100 - r1 * Math.cos(a);
+        const x2 = 100 + r2 * Math.sin(a), y2 = 100 - r2 * Math.cos(a);
+        ticks += '<line class="dial-tick' + (major ? ' major' : '') + '" x1="' + x1.toFixed(2) + '" y1="' + y1.toFixed(2) + '" x2="' + x2.toFixed(2) + '" y2="' + y2.toFixed(2) + '"/>';
+      }
+      return '<svg class="timer-dial" viewBox="0 0 200 200" aria-hidden="true">' +
+        '<circle class="dial-halo" cx="100" cy="100" r="98"/>' +
+        '<circle class="dial-bezel" cx="100" cy="100" r="93"/>' +
+        '<g class="dial-ticks">' + ticks + '</g>' +
+        '<circle class="dial-face" cx="100" cy="100" r="64"/>' +
+        '<circle class="dial-core" cx="100" cy="100" r="42"/>' +
+        '<circle class="dial-spec" cx="100" cy="100" r="60"/>' +
+        '<circle class="ring-track" cx="100" cy="100" r="71" transform="rotate(-90 100 100)"/>' +
+        '<circle class="ring-progress" cx="100" cy="100" r="71" transform="rotate(-90 100 100)"/>' +
+        '<g class="ring-cap" data-timer-cap transform="translate(100 29)"><circle class="ring-cap-glow" r="10"/><circle class="ring-cap-core" r="3.4"/></g>' +
+      '</svg>';
+    }
     function renderTile(item) {
       const size = SIZES.indexOf(item.size) >= 0 ? item.size : '1x1';
       const theme = THEMES.indexOf(item.theme) >= 0 ? item.theme : 'indigo';
@@ -663,12 +686,15 @@
             '<div class="timer-title"><h3>' + esc(item.title) + '</h3><p>' + esc(item.subtitle || 'تایمر تمرکز') + '</p></div>' +
           '</div>' +
           '<button type="button" class="timer-ring" data-timer-toggle aria-label="شروع یا مکث تایمر"' + tab + '>' +
-            '<svg class="timer-ring-svg" viewBox="0 0 120 120" aria-hidden="true"><circle class="ring-track" cx="60" cy="60" r="52"/><circle class="ring-progress" cx="60" cy="60" r="52"/></svg>' +
+            buildTimerDial() +
             '<span class="timer-readout" data-timer-readout>' + formatTime(meta.minutes * 60) + '</span>' +
             '<span class="timer-state" data-timer-state>آماده</span>' +
           '</button>' +
           '<div class="timer-controls">' +
-            '<button type="button" class="timer-btn solid" data-timer-toggle data-timer-label' + tab + '>شروع</button>' +
+            '<button type="button" class="timer-btn solid" data-timer-toggle' + tab + '>' +
+              '<span class="tb-ico" aria-hidden="true">' + icon('play', 'ico-play') + icon('pause', 'ico-pause') + '</span>' +
+              '<span data-timer-label>شروع</span>' +
+            '</button>' +
             '<button type="button" class="timer-btn quiet" data-timer-reset aria-label="بازنشانی تایمر" disabled' + tab + '>' + icon('reset') + '</button>' +
           '</div>' +
           '<div class="timer-presets" data-timer-presets>' + presets + '</div>' +
@@ -994,7 +1020,7 @@
     }
     function notifyTimerDone(label) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png?v=2.1', tag: 'tapcard-timer' };
+      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png?v=2.2', tag: 'tapcard-timer' };
       if (IS_PWA && navigator.serviceWorker && navigator.serviceWorker.ready) {
         try {
           navigator.serviceWorker.ready.then(function (registration) {
@@ -1080,7 +1106,7 @@
           } else {
             seconds = activeTimer.running ? Math.max(0, (activeTimer.endsAt - Date.now()) / 1000) : (Number(activeTimer.remaining) || 0);
             progress = total > 0 ? Math.min(1, Math.max(0, seconds / total)) : 0;
-            state = activeTimer.running ? 'در حال اجرا' : 'مکث';
+            state = activeTimer.running ? 'در حال تمرکز' : 'متوقف';
             button = activeTimer.running ? 'مکث' : 'ادامه';
           }
         }
@@ -1092,12 +1118,26 @@
         tileEl.querySelectorAll('.timer-ring').forEach(function (btn) { btn.setAttribute('aria-label', button + ' تایمر ' + item.title); });
         const ring = tileEl.querySelector('.ring-progress');
         if (ring) {
-          const circumference = 2 * Math.PI * 52;
+          const radius = Number(ring.getAttribute('r')) || 71;
+          const circumference = 2 * Math.PI * radius;
           ring.style.strokeDasharray = String(circumference);
           ring.style.strokeDashoffset = String(circumference * (1 - progress));
         }
+        const cap = tileEl.querySelector('[data-timer-cap]');
+        if (cap) {
+          const theta = (1 - progress) * Math.PI * 2;
+          cap.setAttribute('transform', 'translate(' + (100 + 71 * Math.sin(theta)).toFixed(2) + ' ' + (100 - 71 * Math.cos(theta)).toFixed(2) + ')');
+          cap.style.opacity = progress > 0.004 ? '1' : '0';
+        }
+        const ticks = tileEl.querySelectorAll('.dial-tick');
+        if (ticks.length) {
+          const lit = Math.round(progress * ticks.length);
+          for (let ti = 0; ti < ticks.length; ti++) ticks[ti].classList.toggle('on', ti >= ticks.length - lit);
+        }
         const resetBtn = tileEl.querySelector('[data-timer-reset]');
         if (resetBtn) resetBtn.disabled = !mine;
+        tileEl.classList.toggle('is-running', !!(mine && activeTimer && activeTimer.running));
+        tileEl.classList.toggle('is-paused', !!(mine && activeTimer && !activeTimer.running && !activeTimer.done));
         tileEl.classList.toggle('is-done', !!(mine && activeTimer.done));
         tileEl.querySelectorAll('[data-timer-preset]').forEach(function (btn) {
           btn.setAttribute('aria-pressed', Number(btn.dataset.timerPreset) === totalMin ? 'true' : 'false');
