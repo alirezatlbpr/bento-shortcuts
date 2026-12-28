@@ -1,5 +1,5 @@
 /* ==========================================================================
-   TapCard (تَپ‌کارت) v2.2 — Obsidian glass × Pastel bento
+   TapCard (تَپ‌کارت) v2.2.1 — Obsidian glass × Pastel bento
    ========================================================================== */
 
 /* ---------- Vazirmatn variable font (100–900), self-hosted & offline ----------
@@ -1161,10 +1161,10 @@ svg { display: block; }
 
 .timer-readout {
   position: relative;
-  font-size: 26px;
-  line-height: 1;
-  font-weight: 800;
-  letter-spacing: .01em;
+  font-size: 23px;
+  line-height: 1.05;
+  font-weight: 700;
+  letter-spacing: .015em;
   font-variant-numeric: tabular-nums;
   direction: ltr;
   unicode-bidi: isolate;
@@ -1176,7 +1176,7 @@ svg { display: block; }
 }
 .timer-state {
   position: relative;
-  margin-top: 6px;
+  margin-top: 8px;
   padding: 2px 10px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, .13);
@@ -1313,8 +1313,8 @@ svg { display: block; }
 .tile-2x1 .timer-tile-head { grid-area: head; align-self: end; }
 .tile-2x1 .timer-controls { grid-area: controls; align-self: start; justify-content: flex-start; }
 .tile-2x1 .timer-presets { display: none; }
-.tile-2x1 .timer-readout { font-size: 20px; }
-.tile-2x1 .timer-state { margin-top: 3px; padding: 1px 7px; font-size: 8px; }
+.tile-2x1 .timer-readout { font-size: 16px; letter-spacing: .01em; }
+.tile-2x1 .timer-state { margin-top: 4px; padding: 1px 6px; font-size: 7.5px; }
 .tile-2x1 .timer-btn { height: 36px; font-size: 12px; }
 .tile-2x1 .timer-btn.solid { flex: 0 1 auto; min-width: 88px; }
 .tile-2x1 .timer-btn.quiet { width: 36px; height: 36px; }
@@ -2685,7 +2685,8 @@ legend, .field-label { display: block; margin: 0 0 8px; padding: 0; font-size: 1
   .icon-btn { width: 44px; height: 44px; border-radius: 15px; }
   .icon-btn svg { width: 21px; height: 21px; }
   .tile-2x2 .timer-ring { width: 152px; height: 152px; }
-  .tile-2x2 .timer-readout { font-size: 28px; }
+  .tile-2x2 .timer-readout { font-size: 25px; }
+  .tile-2x2 .timer-state { margin-top: 9px; }
   .hero-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .hero-cta { grid-template-columns: auto auto; }
   .cta-btn { min-height: 54px; padding: 0 18px; font-size: 13px; }
@@ -2732,7 +2733,8 @@ legend, .field-label { display: block; margin: 0 0 8px; padding: 0; font-size: 1
   .tile-2x1 h3 { font-size: 16.5px; }
   .tile-2x2 h3 { font-size: 21px; }
   .tile-2x2 .timer-ring { width: 132px; height: 132px; }
-  .tile-2x2 .timer-readout { font-size: 24px; }
+  .tile-2x2 .timer-readout { font-size: 21px; }
+  .tile-2x2 .timer-state { margin-top: 7px; }
   .timer-btn { height: 40px; }
   .timer-btn.quiet { width: 40px; height: 40px; }
   .timer-presets button { min-width: 44px; height: 34px; }

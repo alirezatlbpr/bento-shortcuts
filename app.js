@@ -1020,7 +1020,7 @@
     }
     function notifyTimerDone(label) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png?v=2.2', tag: 'tapcard-timer' };
+      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png?v=2.2.1', tag: 'tapcard-timer' };
       if (IS_PWA && navigator.serviceWorker && navigator.serviceWorker.ready) {
         try {
           navigator.serviceWorker.ready.then(function (registration) {
