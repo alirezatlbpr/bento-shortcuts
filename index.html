@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#07080E" id="metaTheme">
   <title>تَپ‌کارت — میان‌برهای هوشمند</title>
   <meta name="description" content="تَپ‌کارت؛ میان‌برهای یک‌لمسی با چیدمان بنتو گرید: گالری آماده، سازندهٔ زنجیرهٔ اکشن، تایمر تمرکز، کارت QR برای دوستان و نصب PWA.">
-  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2.2.1">
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.2.1">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.2.1">
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=2.2.2">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2.2.2">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2.2.2">
   <link rel="manifest" href="manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="تَپ‌کارت">
-  <link rel="stylesheet" href="styles.css?v=2.2.1">
+  <link rel="stylesheet" href="styles.css?v=2.2.2">
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -22,7 +22,7 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <span class="brand-logo-wrap"><img class="brand-logo" src="icon-192.png?v=2.2.1" alt="تَپ‌کارت" width="44" height="44"></span>
+        <span class="brand-logo-wrap"><img class="brand-logo" src="icon-192.png?v=2.2.2" alt="تَپ‌کارت" width="44" height="44"></span>
         <div class="brand-copy">
           <h1>تَپ‌کارت <span class="brand-badge">۲</span></h1>
         </div>
@@ -480,13 +480,13 @@
 
   <script>
     window.BENTO_PWA = true;
-    window.BENTO_BUILD = 'tapcard-v2.2.1';
+    window.BENTO_BUILD = 'tapcard-v2.2.2';
     window.__bentoClipboardWrite = function (text) {
       if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
       return Promise.reject(new Error('clipboard unavailable'));
     };
   </script>
-  <script src="qrcode.min.js?v=2.2.1"></script>
-  <script src="app.js?v=2.2.1"></script>
+  <script src="qrcode.min.js?v=2.2.2"></script>
+  <script src="app.js?v=2.2.2"></script>
 </body>
 </html>

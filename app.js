@@ -46,6 +46,7 @@
       { type: 'call', label: 'تماس تلفنی' },
       { type: 'sms', label: 'پیامک' },
       { type: 'whatsapp', label: 'واتساپ' },
+      { type: 'telegram', label: 'تلگرام' },
       { type: 'timer', label: 'شروع تایمر' },
       { type: 'webhook', label: 'وب‌هوک / API' },
       { type: 'share', label: 'اشتراک‌گذاری' },
@@ -56,11 +57,11 @@
     ACTION_TYPES.forEach(function (item) { ACTION_LABEL[item.type] = item.label; });
     const STEP_LABELS = {
       copy: 'کپی متن در کلیپ‌بورد', open: 'باز کردن لینک یا اپلیکیشن', call: 'باز کردن شماره‌گیر',
-      sms: 'باز کردن پیامک آماده', whatsapp: 'باز کردن واتساپ', timer: 'شروع تایمر',
+      sms: 'باز کردن پیامک آماده', whatsapp: 'باز کردن واتساپ', telegram: 'باز کردن تلگرام', timer: 'شروع تایمر',
       webhook: 'ارسال درخواست وب‌هوک', share: 'اشتراک‌گذاری', speak: 'خواندن متن با صدا', location: 'گرفتن موقعیت مکانی'
     };
     const ACTION_ICON = {
-      copy: 'copy', open: 'external', call: 'phone', sms: 'chat', whatsapp: 'chat', timer: 'timer',
+      copy: 'copy', open: 'external', call: 'phone', sms: 'chat', whatsapp: 'chat', telegram: 'telegram', timer: 'timer',
       webhook: 'webhook', share: 'share', speak: 'speaker', location: 'pin'
     };
 
@@ -72,6 +73,7 @@
       book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/>',
       card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',
       chat: '<path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-5 4v-4a2 2 0 0 1-2-2V7Z"/>',
+      telegram: '<path d="m21 3-6.8 18-3.6-7.6L3 9.8 21 3Z"/><path d="M21 3 10.6 13.4"/>',
       share: '<circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="m8 11 8-4M8 13l8 4"/>',
       speaker: '<path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
       globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/>',
@@ -109,10 +111,10 @@
       repeat: '<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.7L4 16M4 20v-4h4"/>',
       smartphone: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/>'
     };
-    const ICON_PICKER = ['bolt', 'timer', 'webhook', 'shield', 'book', 'card', 'chat', 'share', 'speaker', 'globe', 'phone', 'star', 'search', 'clipboard', 'pin', 'sparkles', 'clock', 'calendar', 'qr'];
+    const ICON_PICKER = ['bolt', 'timer', 'webhook', 'shield', 'book', 'card', 'chat', 'telegram', 'share', 'speaker', 'globe', 'phone', 'star', 'search', 'clipboard', 'pin', 'sparkles', 'clock', 'calendar', 'qr'];
     const ICON_LABELS = {
       bolt: 'برق', timer: 'تایمر', webhook: 'وب‌هوک', shield: 'سپر', book: 'کتاب', card: 'کارت',
-      chat: 'گفتگو', share: 'اشتراک', speaker: 'بلندگو', globe: 'وب', phone: 'تلفن', star: 'ستاره',
+      chat: 'گفتگو', telegram: 'تلگرام', share: 'اشتراک', speaker: 'بلندگو', globe: 'وب', phone: 'تلفن', star: 'ستاره',
       search: 'جستجو', clipboard: 'کلیپ‌بورد', pin: 'مکان', sparkles: 'جرقه', clock: 'ساعت', calendar: 'تقویم', qr: 'QR'
     };
     const EMOJI_PICKER = ['⚡', '⏱️', '📚', '💳', '💬', '🚀', '📍', '🎯', '✨', '🔔', '📝', '🧘'];
@@ -149,6 +151,10 @@
         actions: [{ type: 'whatsapp', phone: '', text: 'سلام 👋' }]
       },
       {
+        id: 'telegram', title: 'تلگرام سریع', subtitle: 'پیام بدون مخاطب', icon: 'telegram', size: '1x1', theme: 'sky', category: 'comms',
+        actions: [{ type: 'telegram', username: '', text: 'سلام 👋' }]
+      },
+      {
         id: 'share', title: 'اشتراک‌گذاری سریع', subtitle: 'متن آماده', icon: 'share', size: '1x1', theme: 'lilac', category: 'comms',
         actions: [{ type: 'share', text: 'سلام! این یک پیام آزمایشی از تَپ‌کارت است.' }]
       },
@@ -171,6 +177,8 @@
         actions: [{ type: 'copy', text: 'یادداشت {date}: {{input}}' }] },
       { gid: 'g_mom', category: 'comms', title: 'پیام به مامان', subtitle: 'واتساپ با متن آماده', icon: 'chat', size: '2x1', theme: 'coral',
         actions: [{ type: 'whatsapp', phone: '+989120000000', text: 'سلام مامان جان، خوبی؟ ❤️' }] },
+      { gid: 'g_tg', category: 'comms', title: 'پیام تلگرام', subtitle: 'تلگرام با متن آماده', icon: 'telegram', size: '2x1', theme: 'sky',
+        actions: [{ type: 'telegram', username: '', text: 'سلام! 👋' }] },
       { gid: 'g_later', category: 'comms', title: 'بعداً زنگ می‌زنم', subtitle: 'پیامک آماده', icon: 'phone', size: '2x1', theme: 'sky',
         actions: [{ type: 'sms', phone: '', text: 'الان جلسه‌ام، بعداً زنگ می‌زنم 🙏' }] },
       { gid: 'g_support', category: 'comms', title: 'تماس پشتیبانی', subtitle: 'شماره‌گیر سریع', icon: 'phone', size: '1x1', theme: 'coral',
@@ -378,6 +386,7 @@
         case 'call': return { type: 'call', phone: '' };
         case 'sms': return { type: 'sms', phone: '', text: '' };
         case 'whatsapp': return { type: 'whatsapp', phone: '', text: '' };
+        case 'telegram': return { type: 'telegram', username: '', text: '' };
         case 'timer': return { type: 'timer', minutes: 25, label: '' };
         case 'webhook': return { type: 'webhook', url: '', method: 'POST', body: '{"message":"سلام از تَپ‌کارت"}', headers: '', noCors: false };
         case 'share': return { type: 'share', text: '' };
@@ -397,6 +406,10 @@
       if (raw.type === 'call') a.phone = String(raw.phone || '');
       if (raw.type === 'sms' || raw.type === 'whatsapp') {
         a.phone = String(raw.phone || '');
+        a.text = String(raw.text === null || raw.text === undefined ? '' : raw.text);
+      }
+      if (raw.type === 'telegram') {
+        a.username = String(raw.username || '');
         a.text = String(raw.text === null || raw.text === undefined ? '' : raw.text);
       }
       if (raw.type === 'timer') {
@@ -619,7 +632,7 @@
       if (item && item.category && CATEGORY_MAP[item.category]) return item.category;
       const acts = item && Array.isArray(item.actions) ? item.actions : [];
       if (acts.some(function (a) { return a.type === 'webhook'; })) return 'smart';
-      if (acts.some(function (a) { return a.type === 'call' || a.type === 'sms' || a.type === 'whatsapp' || a.type === 'share'; })) return 'comms';
+      if (acts.some(function (a) { return a.type === 'call' || a.type === 'sms' || a.type === 'whatsapp' || a.type === 'telegram' || a.type === 'share'; })) return 'comms';
       if (acts.some(function (a) { return a.type === 'timer' || a.type === 'speak'; })) return 'focus';
       return 'daily';
     }
@@ -1020,7 +1033,7 @@
     }
     function notifyTimerDone(label) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png?v=2.2.1', tag: 'tapcard-timer' };
+      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png?v=2.2.2', tag: 'tapcard-timer' };
       if (IS_PWA && navigator.serviceWorker && navigator.serviceWorker.ready) {
         try {
           navigator.serviceWorker.ready.then(function (registration) {
@@ -1204,6 +1217,9 @@
         case 'whatsapp':
           return actionField('شماره واتساپ (خالی = انتخاب مخاطب)', actionInput('phone', a.phone, 'tel', '+98 912 123 4567', 'class="ltr" inputmode="tel"')) +
             actionField('متن پیام', actionTextarea('text', a.text, 'سلام 👋'));
+        case 'telegram':
+          return actionField('نام کاربری یا شمارهٔ تلگرام (خالی = انتخاب مخاطب)', actionInput('username', a.username, 'text', '@username / +989121234567', 'class="ltr" inputmode="text"')) +
+            actionField('متن پیام', actionTextarea('text', a.text, 'سلام 👋'));
         case 'timer':
           return actionField('مدت به دقیقه (۱ تا ۱۸۰)', actionInput('minutes', a.minutes, 'number', '25', 'min="1" max="180" step="1" inputmode="numeric"')) +
             actionField('نام تایمر (اختیاری)', actionInput('label', a.label, 'text', 'مثلاً: تمرکز'));
@@ -1363,6 +1379,9 @@
         }
         if (a.type === 'sms' || a.type === 'whatsapp') {
           if (String(a.phone || '').trim() && normalizePhone(a.phone).replace(/\D/g, '').length < 3) return prefix + 'شماره واردشده معتبر نیست.';
+        }
+        if (a.type === 'telegram' && String(a.username || '').trim() && !isValidTelegramTarget(a.username)) {
+          return prefix + 'نام کاربری یا شمارهٔ تلگرام معتبر نیست.';
         }
         if (a.type === 'timer') {
           const minutes = Number(normalizeDigits(a.minutes));
@@ -2044,6 +2063,27 @@
       if (value.indexOf('+') > 0) value = value.replace(/\+/g, '');
       return value;
     }
+    function cleanTelegramRaw(raw) {
+      let value = normalizeDigits(raw).trim();
+      if (!value) return '';
+      value = value.replace(/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\//i, '').replace(/^tg:\/\/resolve\?domain=/i, '');
+      return value.replace(/[?#].*$/, '').replace(/^@+/, '').replace(/\/+$/, '');
+    }
+    function normalizeTelegramTarget(raw) {
+      const value = cleanTelegramRaw(raw);
+      if (!value) return '';
+      if (/^[+\d][\d\s\-()]*$/.test(value)) {
+        const digits = value.replace(/\D/g, '');
+        return digits ? '+' + digits.replace(/^00/, '') : '';
+      }
+      return value.replace(/[^A-Za-z0-9_]/g, '');
+    }
+    function isValidTelegramTarget(raw) {
+      const value = cleanTelegramRaw(raw);
+      if (!value) return true;
+      if (/^[+\d][\d\s\-()]*$/.test(value)) return value.replace(/\D/g, '').length >= 5;
+      return /^[A-Za-z][A-Za-z0-9_]{2,31}$/.test(value);
+    }
     function normalizeExternalUrl(raw) {
       let value = String(raw || '').trim();
       if (!value) throw new Error('نشانی خالی است.');
@@ -2459,6 +2499,17 @@
           openExternalHref(href);
           registerFallbackLink(href, 'باز کردن واتساپ');
           return { note: 'در حال باز شدن…' };
+        }
+        case 'telegram': {
+          const target = normalizeTelegramTarget(interpolate(action.username, ctx));
+          const text = interpolate(action.text, ctx);
+          let href = 'https://t.me/';
+          if (target) href += target + (text ? '?text=' + encodeURIComponent(text) : '');
+          else if (text) href = 'https://t.me/share/url?url=&text=' + encodeURIComponent(text);
+          ctx.last = href;
+          openExternalHref(href);
+          registerFallbackLink(href, 'باز کردن تلگرام');
+          return { note: target ? '@' + target : (text ? 'انتخاب مخاطب در تلگرام' : 'باز شدن تلگرام') };
         }
         case 'timer': {
           const minutes = Math.round(clampNumber(action.minutes, 1, 180, 25));
