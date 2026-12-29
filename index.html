@@ -5,22 +5,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0B0B0F" id="metaTheme">
   <meta name="color-scheme" content="dark light">
-  <title>تَپ‌کارت — TapCard v3</title>
-  <meta name="description" content="تَپ‌کارت v3 — شورتکات‌های یک‌لمسی با ویرایشگر جمله‌ای، تم روز و شب، فارسی و انگلیسی، و کارها و شورتکات‌های مشترک با دوستان.">
-  <meta name="version" content="3.0.0">
-  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=3.0.0">
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3.0.0">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3.0.0">
+  <title>تَپ‌کارت — TapCard v3.5</title>
+  <meta name="description" content="تَپ‌کارت v3.5 — شورت‌کات‌های یک‌لمسی با ویرایشگر جمله‌ای، تم روز و شب، فارسی و انگلیسی، کارها و شورت‌کات‌های مشترک با دوستان، و انیمیشن‌های لیکویید گلس و فیزیک فنری.">
+  <meta name="version" content="3.5.0">
+  <link rel="icon" type="image/png" sizes="64x64" href="favicon.png?v=3.5.0">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=3.5.0">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=3.5.0">
   <link rel="manifest" href="manifest.json">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="TapCard">
-  <link rel="stylesheet" href="styles.css?v=3.0.0">
+  <link rel="stylesheet" href="styles.css?v=3.5.0">
 </head>
 <body>
+  <!-- React Bits–style restrained ambient layer: drifting colour blobs + dot grid -->
+  <div class="ambient" aria-hidden="true">
+    <span class="amb b1"></span>
+    <span class="amb b2"></span>
+    <span class="amb b3"></span>
+    <span class="amb-grid"></span>
+  </div>
+
   <div class="app" id="app">
-    <header class="topbar" id="topbar">
+    <header class="topbar lg-glass" id="topbar">
       <a class="brand" href="#/library" aria-label="TapCard">
         <span class="brand-mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L5 13h6l-1 9 8-11h-6l1-9z"/></svg>
@@ -28,7 +36,7 @@
         <span class="brand-name" id="brandName">TapCard</span>
       </a>
       <div class="topbar-actions">
-        <div class="lang-seg" id="langSeg" role="group" aria-label="Language">
+        <div class="lang-seg" id="langSeg" role="group" aria-label="Language" data-active="fa">
           <button type="button" data-lang="fa" id="langFa">FA</button>
           <button type="button" data-lang="en" id="langEn">EN</button>
         </div>
@@ -42,19 +50,16 @@
 
     <main class="view-root" id="main" tabindex="-1"></main>
 
-    <nav class="tabbar" id="tabbar" aria-label="Primary">
-      <button type="button" class="tab-btn" data-tab="library" id="tabLibrary"></button>
-      <button type="button" class="tab-btn" data-tab="gallery" id="tabGallery"></button>
-      <button type="button" class="tab-btn" data-tab="friends" id="tabFriends"></button>
-    </nav>
+    <nav class="tabbar lg-glass" id="tabbar" aria-label="Primary"></nav>
 
-    <div class="hud" id="hud" role="status" aria-live="polite"></div>
+    <div class="hud lg-glass" id="hud" role="status" aria-live="polite"></div>
     <div id="sheetRoot"></div>
     <div class="toast-root" id="toastRoot" aria-live="polite"></div>
   </div>
 
   <noscript>TapCard needs JavaScript to run.</noscript>
-  <script src="api.js?v=3.0.0"></script>
-  <script src="app.js?v=3.0.0"></script>
+  <script src="api.js?v=3.5.0"></script>
+  <script src="motion.js?v=3.5.0"></script>
+  <script src="app.js?v=3.5.0"></script>
 </body>
 </html>

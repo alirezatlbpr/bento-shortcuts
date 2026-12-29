@@ -47,7 +47,8 @@
     users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6"/><path d="M18 14.5a6 6 0 0 1 3.5 5.5"/>',
     logout: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4M19 12H9"/>',
     stop: '<rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor" stroke="none"/>',
-    swap: '<path d="M4 8h14M14 4l4 4-4 4"/><path d="M20 16H6M10 12l-4 4 4 4"/>'
+    swap: '<path d="M4 8h14M14 4l4 4-4 4"/><path d="M20 16H6M10 12l-4 4 4 4"/>',
+    grip: '<circle cx="9" cy="7" r="1.35" fill="currentColor" stroke="none"/><circle cx="15" cy="7" r="1.35" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.35" fill="currentColor" stroke="none"/><circle cx="9" cy="17" r="1.35" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="1.35" fill="currentColor" stroke="none"/>'
   };
   const GLYPH_CHOICES = ['bolt', 'wallet', 'pin', 'lamp', 'play', 'moon', 'clock', 'sunrise', 'message', 'bell', 'volume', 'flashlight', 'copy', 'link', 'hourglass', 'globe', 'alarm', 'music', 'sparkles', 'star', 'heart', 'coffee', 'home', 'sun'];
   const TINTS = ['sky', 'steel', 'violet'];
@@ -105,6 +106,7 @@
       pendingFriend: 'بعد از ورود، {code} اضافه می‌شود.',
       edEmpty: 'هنوز اکشنی ندارد. «افزودن اکشن» را بزن تا شورت‌کات ساخته شود.',
       signedOut: 'از حساب خارج شدی',
+      enableLabel: 'فعال بودن شورت‌کات', dragLabel: 'جابه‌جایی اکشن', disabledTag: 'غیرفعال', shortcutOff: 'این شورت‌کات خاموش است', moved: 'جابه‌جا شد',
       tint_sky: 'آبی', tint_steel: 'فولادی', tint_violet: 'بنفش'
     },
     en: {
@@ -152,6 +154,7 @@
       pendingFriend: '{code} will be added right after you sign in.',
       edEmpty: 'No actions yet. Tap “Add action” to build your shortcut.',
       signedOut: 'Signed out',
+      enableLabel: 'Shortcut enabled', dragLabel: 'Reorder action', disabledTag: 'Off', shortcutOff: 'This shortcut is off', moved: 'Moved',
       tint_sky: 'Sky', tint_steel: 'Steel', tint_violet: 'Violet'
     }
   };
@@ -388,7 +391,7 @@
      5. State + helpers
      ------------------------------------------------------------ */
   const KEYS = { prefs: 'tapcard.v3.prefs', shortcuts: 'tapcard.v3.shortcuts' };
-  const state = { lang: 'fa', theme: 'dark', tab: 'library', view: 'tabs', query: '', galleryTick: 0 };
+  const state = { lang: 'fa', theme: 'dark', tab: 'library', view: 'tabs', query: '', galleryTick: 0, lastEdId: null, lastEdCount: null };
   const social = { session: null, friends: [], suggestions: [], shared: [] };
   let shortcuts = [];
   let pendingFriendCode = null;
@@ -496,6 +499,20 @@
   function badgeHTML(glyph, tint, size) {
     return '<span class="badge' + (size ? ' ' + size : '') + ' tint-' + (tint || 'sky') + '">' + icon(glyph) + '</span>';
   }
+  /* NumberFlow-style counter: digits roll when the value changes */
+  function nfHTML(v) {
+    const s = nd(v);
+    if (window.TapMotion) return TapMotion.nf(s);
+    return esc(s);
+  }
+  function countLabel(n) {
+    const raw = (STR[state.lang] && STR[state.lang].actionsCount) || '{n} actions';
+    const parts = raw.split('{n}');
+    return (parts[0] ? esc(parts[0]) : '') + '<span class="count-nf">' + nfHTML(n) + '</span>' + esc(parts[1] || '');
+  }
+  function revealHTML(text) {
+    return window.TapMotion ? TapMotion.reveal(text) : esc(text);
+  }
 
   /* ------------------------------------------------------------
      6. Sheet + toast primitives
@@ -517,10 +534,10 @@
     if (!overlay) return;
     overlay.classList.remove('open');
     sheetOpen = false;
-    setTimeout(() => { if (root.firstElementChild === overlay) root.innerHTML = ''; }, 220);
+    setTimeout(() => { if (root.firstElementChild === overlay) root.innerHTML = ''; }, 420);
   }
   function sheetHead(title, sub) {
-    return '<div class="sheet-handle"></div><div class="sheet-head"><div><div class="sheet-title">' + esc(title) + '</div>' + (sub ? '<div class="sheet-sub">' + esc(sub) + '</div>' : '') + '</div><button type="button" class="sheet-close" data-close aria-label="' + esc(t('close')) + '">' + icon('x') + '</button></div>';
+    return '<div class="sheet-handle"></div><div class="sheet-head"><div><div class="sheet-title">' + revealHTML(title) + '</div>' + (sub ? '<div class="sheet-sub">' + esc(sub) + '</div>' : '') + '</div><button type="button" class="sheet-close" data-close aria-label="' + esc(t('close')) + '">' + icon('x') + '</button></div>';
   }
   function toast(msg) {
     const root = document.getElementById('toastRoot');
@@ -542,6 +559,21 @@
     }
   }
 
+  function copyFeedback(el) {
+    if (!el || el.getAttribute('data-copying') === '1') return;
+    const hadLabel = !!el.querySelector('span');
+    const old = el.innerHTML;
+    el.setAttribute('data-copying', '1');
+    el.classList.add('copied');
+    el.innerHTML = icon('check') + (hadLabel ? '<span>' + esc(t('copied')) + '</span>' : '');
+    if (window.TapMotion) TapMotion.animate(el, [{ transform: 'scale(.9)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], { duration: 460, easing: TapMotion.EASE.bounce });
+    setTimeout(() => {
+      el.classList.remove('copied');
+      if (el.isConnected) el.innerHTML = old;
+      el.removeAttribute('data-copying');
+    }, 1300);
+  }
+
   /* ------------------------------------------------------------
      7. Run engine + compact HUD banner
      ------------------------------------------------------------ */
@@ -560,48 +592,88 @@
     if (runTimer) { clearTimeout(runTimer); runTimer = null; }
     if (hudHideTimer) { clearTimeout(hudHideTimer); hudHideTimer = null; }
     runToken = null;
+    $all('.tile.is-running').forEach((el) => el.classList.remove('is-running'));
     if (!silent) {
       const hud = hudEl();
       if (hud.classList.contains('show')) {
         hud.classList.remove('hud-done');
-        $('.hud-status', hud).textContent = t('stopped');
-        $('.hud-action', hud).innerHTML = icon('check', 'hud-check');
+        const st = $('.hud-status', hud);
+        if (st) st.textContent = t('stopped');
+        const act = $('.hud-action', hud);
+        if (act) {
+          act.setAttribute('data-hud', 'close');
+          act.setAttribute('aria-label', t('close'));
+          act.innerHTML = icon('check', 'hud-check');
+        }
         hudHideTimer = setTimeout(() => hud.classList.remove('show'), 800);
       }
     }
   }
-  function renderHud(sc, idx, total, statusText, done, pct) {
+  function mountHud(sc) {
     const hud = hudEl();
-    const glyph = sc.icon || 'bolt';
-    const tint = sc.tint || 'sky';
-    hud.className = 'hud show' + (done ? ' hud-done' : '');
+    hud.className = 'hud lg-glass';
     hud.innerHTML =
-      badgeHTML(glyph, tint, 'badge-sm') +
+      badgeHTML(sc.icon || 'bolt', sc.tint || 'sky', 'badge-sm') +
       '<div class="hud-info">' +
-        '<div class="hud-name">' + esc(L(sc.name)) + '</div>' +
-        '<div class="hud-status">' + esc(statusText) + '</div>' +
-        '<div class="hud-track"><div class="hud-fill" style="width:' + (pct || 0) + '%"></div></div>' +
+        '<div class="hud-top"><div class="hud-name">' + esc(L(sc.name)) + '</div><span class="hud-step" aria-hidden="true"></span></div>' +
+        '<div class="hud-status"></div>' +
+        '<div class="hud-track"><div class="hud-fill" style="width:0%"></div><div class="hud-shine"></div></div>' +
       '</div>' +
-      '<button type="button" class="hud-action" data-hud="' + (done ? 'close' : 'stop') + '" aria-label="' + esc(done ? t('close') : t('stop')) + '">' + icon(done ? 'check' : 'stop', done ? 'hud-check' : '') + '</button>';
+      '<button type="button" class="hud-action" data-hud="stop" aria-label="' + esc(t('stop')) + '">' + icon('stop') + '</button>';
+    void hud.offsetWidth;
+    hud.classList.add('show');
+  }
+  function updateHud(step, total, statusText, done, pct) {
+    const hud = hudEl();
+    hud.classList.toggle('hud-done', !!done);
+    const st = $('.hud-status', hud);
+    if (st) st.textContent = statusText;
+    const stepEl = $('.hud-step', hud);
+    if (stepEl && total > 0) {
+      const str = nd(step) + '/' + nd(total);
+      const cur = $('.nf', stepEl);
+      if (!cur) stepEl.innerHTML = window.TapMotion ? TapMotion.nf(str) : esc(str);
+      else if (window.TapMotion) TapMotion.nfUpdate(cur, str);
+    }
+    const fill = $('.hud-fill', hud);
+    if (fill) fill.style.width = Math.max(0, Math.min(100, pct || 0)) + '%';
+    const act = $('.hud-action', hud);
+    if (act) {
+      const want = done ? 'close' : 'stop';
+      if (act.getAttribute('data-hud') !== want) {
+        act.setAttribute('data-hud', want);
+        act.setAttribute('aria-label', done ? t('close') : t('stop'));
+        act.innerHTML = icon(done ? 'check' : 'stop', done ? 'hud-check' : '');
+        if (done && window.TapMotion) TapMotion.animate(act, [{ transform: 'scale(.55) rotate(-12deg)' }, { transform: 'scale(1) rotate(0deg)' }], { duration: 540, easing: TapMotion.EASE.bounce });
+      }
+    }
   }
   async function runShortcut(sc) {
     if (!sc) return;
+    if (sc.enabled === false) { toast(t('shortcutOff')); return; }
     stopRun(true);
     runToken = {};
     const actions = sc.actions || [];
+    const tile = document.querySelector('.tile[data-run="' + String(sc.id).replace(/"/g, '\\"') + '"]');
+    if (tile) tile.classList.add('is-running');
+    const clearTile = () => { if (tile) tile.classList.remove('is-running'); };
     if (!actions.length) {
-      renderHud(sc, 0, 0, t('runDone'), true, 100);
+      mountHud(sc);
+      updateHud(0, 0, t('runDone'), true, 100);
+      clearTile();
       hudHideTimer = setTimeout(() => hudEl().classList.remove('show'), 1800);
       return;
     }
+    mountHud(sc);
     for (let i = 0; i < actions.length; i++) {
       const act = actions[i];
-      renderHud(sc, i, actions.length, truncate(plainSentence(act), 52), false, Math.round((i / actions.length) * 100));
+      updateHud(i + 1, actions.length, truncate(plainSentence(act), 52), false, Math.round((i / actions.length) * 100));
       const ok = await sleep(680);
-      if (!ok) return;
+      if (!ok) { clearTile(); return; }
       if (act.type === 'copy') { try { await navigator.clipboard.writeText(pv((act.params || {}).text)); } catch (e) { /* ignore */ } }
     }
-    renderHud(sc, actions.length, actions.length, t('runDone') + ' · ' + t('actionsCount', { n: nd(actions.length) }), true, 100);
+    updateHud(actions.length, actions.length, t('runDone') + ' · ' + t('actionsCount', { n: nd(actions.length) }), true, 100);
+    clearTile();
     const tok = runToken;
     hudHideTimer = setTimeout(() => { if (runToken === tok) hudEl().classList.remove('show'); }, 2200);
   }
@@ -624,7 +696,10 @@
     html.dataset.theme = state.theme;
     const meta = document.getElementById('metaTheme');
     if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0B0B0F' : '#F5F7FA');
-    document.title = state.lang === 'fa' ? 'تَپ‌کارت — TapCard v3' : 'TapCard v3 — Shortcuts';
+    document.title = state.lang === 'fa' ? 'تَپ‌کارت — TapCard v3.5' : 'TapCard v3.5 — Shortcuts';
+    if (window.TapMotion) TapMotion.setLang(state.lang);
+    const seg = document.getElementById('langSeg');
+    if (seg) seg.dataset.active = state.lang;
     $('#brandName').textContent = 'TapCard';
     $('#langFa').setAttribute('aria-pressed', state.lang === 'fa' ? 'true' : 'false');
     $('#langEn').setAttribute('aria-pressed', state.lang === 'en' ? 'true' : 'false');
@@ -659,12 +734,25 @@
     ];
     const nav = document.getElementById('tabbar');
     const pending = social.session ? social.shared.filter((s) => s.kind === 'task' && !s.done).length : 0;
-    nav.innerHTML = tabs.map((tb) =>
+    const activeIdx = Math.max(0, tabs.findIndex((tb) => tb.id === state.tab));
+    const prevIdx = typeof renderTabs._prev === 'number' ? renderTabs._prev : activeIdx;
+    nav.innerHTML = '<span class="tab-thumb" aria-hidden="true"></span>' + tabs.map((tb) =>
       '<button type="button" class="tab-btn" data-tab="' + tb.id + '" role="tab" aria-selected="' + (state.view === 'tabs' && state.tab === tb.id ? 'true' : 'false') + '">' +
         icon(tb.icon) + '<span>' + esc(tb.label) + '</span>' +
         (tb.id === 'friends' && pending > 0 ? '<span class="tab-badge">' + esc(nd(pending)) + '</span>' : '') +
       '</button>'
     ).join('');
+    const thumb = $('.tab-thumb', nav);
+    if (thumb) {
+      const dirSign = state.lang === 'fa' ? -1 : 1;
+      const w = thumb.getBoundingClientRect().width + 2;
+      const base = 'translateX(' + (activeIdx * w * dirSign) + 'px)';
+      thumb.style.transform = base;
+      if (prevIdx !== activeIdx && w && window.TapMotion) {
+        TapMotion.animate(thumb, [{ transform: 'translateX(' + (prevIdx * w * dirSign) + 'px)' }, { transform: base }], { duration: 540, easing: TapMotion.EASE.spring });
+      }
+    }
+    renderTabs._prev = activeIdx;
   }
   function navigate(route) {
     if (('#/' + route) === location.hash) { render(); return; }
@@ -680,11 +768,12 @@
     return shortcuts.filter((s) => ((s.name.fa || '') + ' ' + (s.name.en || '')).toLowerCase().indexOf(q) !== -1);
   }
   function tileHTML(s) {
-    return '<div class="tile" role="button" tabindex="0" data-run="' + esc(s.id) + '" aria-label="' + esc(t('run') + ' ' + L(s.name)) + '">' +
+    const off = s.enabled === false;
+    return '<div class="tile' + (off ? ' is-off' : '') + '" role="button" tabindex="0" data-run="' + esc(s.id) + '" data-flip="' + esc(s.id) + '" aria-label="' + esc(t('run') + ' ' + L(s.name)) + '">' +
       badgeHTML(s.icon, s.tint) +
       '<button type="button" class="tile-menu" data-menu="' + esc(s.id) + '" aria-label="' + esc(t('options')) + '">' + icon('dots') + '</button>' +
       '<div class="tile-title">' + esc(L(s.name)) + '</div>' +
-      '<div class="tile-meta">' + esc(t('actionsCount', { n: nd((s.actions || []).length) })) + '</div>' +
+      '<div class="tile-meta">' + (off ? esc(t('disabledTag')) : countLabel((s.actions || []).length)) + '</div>' +
     '</div>';
   }
   function libraryGridHTML() {
@@ -693,7 +782,7 @@
     if (!list.length && state.query.trim()) {
       html += '<div class="empty-note">' + esc(t('noResults')) + '</div>';
     }
-    html += '<button type="button" class="tile tile-new" data-new="1" aria-label="' + esc(t('newShortcut')) + '">' +
+    html += '<button type="button" class="tile tile-new" data-flip="__new" data-new="1" aria-label="' + esc(t('newShortcut')) + '">' +
       '<span class="new-plus">' + icon('plus') + '</span>' +
       '<span class="tile-title">' + esc(t('newShortcut')) + '</span>' +
     '</button>';
@@ -701,7 +790,7 @@
   }
   function renderLibrary(main) {
     main.innerHTML =
-      '<div class="page-head"><h1 class="page-title">' + esc(t('library')) + '</h1></div>' +
+      '<div class="page-head"><h1 class="page-title">' + revealHTML(t('library')) + '</h1></div>' +
       '<div class="search-box">' + icon('search') + '<input id="searchInput" type="search" autocomplete="off" placeholder="' + esc(t('searchPlaceholder')) + '" value="' + esc(state.query) + '" aria-label="' + esc(t('searchPlaceholder')) + '"></div>' +
       '<div class="grid" id="libGrid">' + libraryGridHTML() + '</div>' +
       '<p class="footnote">' + esc(t('footnote')) + '</p>';
@@ -710,7 +799,9 @@
     const input = $('#searchInput', main);
     input.addEventListener('input', () => {
       state.query = input.value;
+      const prev = window.TapMotion ? TapMotion.capture(grid, '.tile[data-flip]', 'data-flip') : null;
       grid.innerHTML = libraryGridHTML();
+      if (prev) TapMotion.play(grid, prev, '.tile[data-flip]', 'data-flip', { stagger: 0.018, enter: true });
     });
     grid.addEventListener('click', (e) => {
       const menuBtn = e.target.closest('[data-menu]');
@@ -774,11 +865,14 @@
     const s = getShortcut(id);
     if (!s) { location.replace('#/library'); return; }
     const actions = s.actions || [];
+    const isOn = s.enabled !== false;
+    const prevN = (state.lastEdId === id && typeof state.lastEdCount === 'number') ? state.lastEdCount : actions.length;
     const cards = actions.map((a) => {
       const spec = ACTIONS[a.type];
       const glyph = spec ? spec.glyph : 'bolt';
       const tint = spec ? spec.tint : 'steel';
       return '<div class="act-card" data-actid="' + esc(a.id) + '">' +
+        '<button type="button" class="act-grip" data-drag="' + esc(a.id) + '" aria-label="' + esc(t('dragLabel')) + '" title="' + esc(t('dragLabel')) + '">' + icon('grip') + '</button>' +
         badgeHTML(glyph, tint, 'badge-sm') +
         '<div class="sentence">' + sentenceHTML(a) + '</div>' +
         '<button type="button" class="act-del" data-delact="' + esc(a.id) + '" aria-label="' + esc(t('removeAction')) + '">' + icon('x') + '</button>' +
@@ -787,14 +881,17 @@
 
     main.innerHTML =
       '<div class="editor">' +
-        '<div class="ed-bar">' +
+        '<div class="ed-bar lg-glass">' +
           '<button type="button" class="icon-btn" data-ed="back" aria-label="' + esc(t('back')) + '">' + icon('chevron', 'dir-icon') + '</button>' +
-          '<button type="button" class="ed-done" data-ed="done">' + esc(t('done')) + '</button>' +
+          '<div class="ed-bar-end">' +
+            '<button type="button" class="switch' + (isOn ? ' on' : '') + '" data-ed="enable" role="switch" aria-checked="' + (isOn ? 'true' : 'false') + '" aria-label="' + esc(t('enableLabel')) + '"><span class="switch-thumb"></span></button>' +
+            '<button type="button" class="ed-done" data-ed="done">' + esc(t('done')) + '</button>' +
+          '</div>' +
         '</div>' +
         '<div class="ed-hero">' +
           '<button type="button" class="badge badge-lg tint-' + esc(s.tint) + '" data-ed="icon" aria-label="' + esc(t('chooseIcon')) + '">' + icon(s.icon) + '</button>' +
           '<button type="button" class="ed-name" data-ed="rename"><span>' + esc(L(s.name)) + '</span>' + icon('pencil') + '</button>' +
-          '<span class="ed-meta">' + esc(t('actionsCount', { n: nd(actions.length) })) + '</span>' +
+          '<span class="ed-meta" id="edMeta">' + countLabel(prevN) + '</span>' +
         '</div>' +
         (actions.length ? '<div class="act-list">' + cards + '</div>' : '<div class="ed-empty">' + esc(t('edEmpty')) + '</div>') +
         '<button type="button" class="add-action" data-ed="add">' + icon('plus') + '<span>' + esc(t('addAction')) + '</span></button>' +
@@ -802,12 +899,24 @@
         '<button type="button" class="fab-run" data-ed="run" aria-label="' + esc(t('run')) + '">' + icon('play') + '</button>' +
       '</div>';
 
+    const metaEl = $('#edMeta', main);
+    if (prevN !== actions.length && metaEl && window.TapMotion) {
+      const nf = $('.nf', metaEl);
+      if (nf) TapMotion.nfUpdate(nf, nd(actions.length));
+    }
+    state.lastEdId = id;
+    state.lastEdCount = actions.length;
+
     const root = $('.editor', main);
     root.addEventListener('click', (e) => {
       const del = e.target.closest('[data-delact]');
       if (del) {
+        const before = window.TapMotion ? TapMotion.capture(main, '.act-card', 'data-actid') : null;
         s.actions = s.actions.filter((a) => a.id !== del.getAttribute('data-delact'));
-        saveShortcuts(); renderEditor(main, id); return;
+        saveShortcuts();
+        renderEditor(main, id);
+        if (before) TapMotion.play(main, before, '.act-card', 'data-actid', { enter: false });
+        return;
       }
       const pill = e.target.closest('[data-pill]');
       if (pill) {
@@ -823,7 +932,156 @@
       else if (what === 'icon') openIconSheet(id);
       else if (what === 'rename') openRenameSheet(id);
       else if (what === 'add') openAddActionSheet(id);
-      else if (what === 'run') runShortcut(s);
+      else if (what === 'enable') {
+        s.enabled = s.enabled === false;
+        saveShortcuts();
+        ed.classList.toggle('on', s.enabled !== false);
+        ed.setAttribute('aria-checked', s.enabled !== false ? 'true' : 'false');
+        if (window.TapMotion) TapMotion.animate(ed, [{ transform: 'scale(.88)' }, { transform: 'scale(1)' }], { duration: 440, easing: TapMotion.EASE.bounce });
+        try { if (navigator.vibrate) navigator.vibrate(6); } catch (err) { /* noop */ }
+      }
+      else if (what === 'run') {
+        if (ed.getAttribute('data-busy') === '1') return;
+        if (s.enabled === false) { toast(t('shortcutOff')); return; }
+        ed.setAttribute('data-busy', '1');
+        ed.classList.add('is-loading');
+        const done = () => {
+          ed.classList.remove('is-loading');
+          ed.classList.add('is-success');
+          setTimeout(() => { ed.classList.remove('is-success'); ed.removeAttribute('data-busy'); }, 560);
+        };
+        runShortcut(s).then(done, done);
+      }
+    });
+    initActSort(root, main, s, id);
+  }
+
+  /* dnd-kit style pointer sortable: cards glide aside while dragging, then FLIP home */
+  function initActSort(root, main, s, id) {
+    const list = $('.act-list', main);
+    if (!list || !window.TapMotion) return;
+    let drag = null;
+    const cardsOf = () => $all('.act-card', list);
+
+    const onPointerDown = (e) => {
+      const grip = e.target.closest('[data-drag]');
+      if (!grip || !list.contains(grip)) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      const card = grip.closest('.act-card');
+      if (!card) return;
+      e.preventDefault();
+      const cards = cardsOf();
+      const rects = cards.map((c) => c.getBoundingClientRect());
+      const from = cards.indexOf(card);
+      const gap = cards.length > 1 ? Math.max(4, Math.round(rects[1].top - rects[0].bottom)) : 10;
+      drag = { card, cards, rects, from, to: from, gap, startY: e.clientY, dy: 0, moved: false, pointerId: e.pointerId, grip, shifts: cards.map(() => 0) };
+      try { grip.setPointerCapture(e.pointerId); } catch (err) { /* noop */ }
+      grip.addEventListener('pointermove', onPointerMove);
+      grip.addEventListener('pointerup', onPointerUp);
+      grip.addEventListener('pointercancel', onPointerUp);
+    };
+
+    const onPointerMove = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      const dy = e.clientY - drag.startY;
+      if (!drag.moved) {
+        if (Math.abs(dy) < 5) return;
+        drag.moved = true;
+        list.classList.add('is-sorting');
+        drag.card.classList.add('is-dragging');
+        document.body.classList.add('dnd-active');
+      }
+      e.preventDefault();
+      drag.dy = dy;
+      const r = drag.rects[drag.from];
+      const center = r.top + r.height / 2 + dy;
+      let k = 0;
+      for (let i = 0; i < drag.rects.length; i++) {
+        if (i === drag.from) continue;
+        const c = drag.rects[i].top + drag.rects[i].height / 2;
+        if (c < center) k++;
+      }
+      drag.to = k;
+      const shiftAmt = r.height + drag.gap;
+      for (let i = 0; i < drag.cards.length; i++) {
+        if (i === drag.from) continue;
+        let sh = 0;
+        if (k > drag.from && i > drag.from && i <= k) sh = -shiftAmt;
+        else if (k < drag.from && i >= k && i < drag.from) sh = shiftAmt;
+        drag.shifts[i] = sh;
+        drag.cards[i].style.transform = sh ? 'translateY(' + sh + 'px)' : '';
+      }
+      drag.card.style.transform = 'translateY(' + dy + 'px) scale(1.02)';
+    };
+
+    const finish = (commit) => {
+      if (!drag) return;
+      const d = drag;
+      drag = null;
+      try { d.grip.releasePointerCapture(d.pointerId); } catch (err) { /* noop */ }
+      d.grip.removeEventListener('pointermove', onPointerMove);
+      d.grip.removeEventListener('pointerup', onPointerUp);
+      d.grip.removeEventListener('pointercancel', onPointerUp);
+      list.classList.remove('is-sorting');
+      document.body.classList.remove('dnd-active');
+      if (!d.moved || !commit || d.to === d.from) {
+        d.cards.forEach((c, i) => {
+          const tf = c.style.transform || 'none';
+          c.style.transform = '';
+          c.classList.remove('is-dragging');
+          if (i === d.from && d.moved) TapMotion.animate(c, [{ transform: tf }, { transform: 'translateY(0) scale(1)' }], { duration: 420 });
+        });
+        return;
+      }
+      const visual = d.rects.map((r, i) => r.top + (i === d.from ? d.dy : d.shifts[i]));
+      const order = [];
+      for (let i = 0; i < d.cards.length; i++) if (i !== d.from) order.push(i);
+      order.splice(d.to, 0, d.from);
+      const oldActions = s.actions || [];
+      s.actions = order.map((i) => oldActions[i]);
+      saveShortcuts();
+      d.cards.forEach((c) => { c.style.transform = ''; c.classList.remove('is-dragging'); });
+      order.forEach((i) => list.appendChild(d.cards[i]));
+      const finalTops = order.map((i) => d.cards[i].getBoundingClientRect().top);
+      order.forEach((origIdx, pos) => {
+        const el = d.cards[origIdx];
+        const delta = visual[origIdx] - finalTops[pos];
+        TapMotion.animate(el, [
+          { transform: 'translateY(' + delta.toFixed(2) + 'px)' + (origIdx === d.from ? ' scale(1.02)' : '') },
+          { transform: 'translateY(0px) scale(1)' }
+        ], { duration: 520, easing: TapMotion.EASE.spring, fill: 'backwards' });
+      });
+      try { if (navigator.vibrate) navigator.vibrate(4); } catch (err) { /* noop */ }
+    };
+
+    const onPointerUp = (e) => {
+      if (!drag || e.pointerId !== drag.pointerId) return;
+      finish(e.type === 'pointerup');
+    };
+
+    root.addEventListener('pointerdown', onPointerDown);
+
+    root.addEventListener('keydown', (e) => {
+      const grip = e.target.closest('[data-drag]');
+      if (!grip) return;
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const cards = cardsOf();
+      const card = grip.closest('.act-card');
+      const i = cards.indexOf(card);
+      const j = e.key === 'ArrowUp' ? i - 1 : i + 1;
+      if (i < 0 || j < 0 || j >= cards.length) return;
+      const visual = cards.map((c) => c.getBoundingClientRect().top);
+      const tmp = s.actions[i]; s.actions[i] = s.actions[j]; s.actions[j] = tmp;
+      saveShortcuts();
+      if (e.key === 'ArrowUp') list.insertBefore(cards[i], cards[j]);
+      else list.insertBefore(cards[i], cards[j].nextSibling);
+      const finalTops = cards.map((c) => c.getBoundingClientRect().top);
+      cards.forEach((c, idx) => {
+        const delta = visual[idx] - finalTops[idx];
+        if (Math.abs(delta) > 0.5) TapMotion.animate(c, [{ transform: 'translateY(' + delta + 'px)' }, { transform: 'none' }], { duration: 440 });
+      });
+      grip.focus();
     });
   }
 
@@ -834,14 +1092,17 @@
       '<div class="btn-row"><button type="button" class="btn btn-ghost" data-close>' + esc(t('cancel')) + '</button><button type="button" class="btn btn-primary" id="renameSave">' + esc(t('save')) + '</button></div>';
     const overlay = openSheet(html, (ov) => {
       const input = $('#renameInput', ov);
+      const btn = $('#renameSave', ov);
       const submit = () => {
         const v = input.value.trim();
         if (!v) { input.focus(); return; }
-        s.name = { fa: v, en: v };
-        saveShortcuts(); closeSheet(); toast(t('saved')); render();
+        if (btn.getAttribute('data-busy') === '1') return;
+        const apply = () => { s.name = { fa: v, en: v }; saveShortcuts(); closeSheet(); toast(t('saved')); render(); };
+        if (window.TapMotion) TapMotion.buttonFlow(btn, { loadingMs: 240, successMs: 280 }).then(apply);
+        else apply();
       };
       setTimeout(() => { input.focus(); input.select(); }, 80);
-      $('#renameSave', ov).addEventListener('click', submit);
+      btn.addEventListener('click', submit);
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
     });
   }
@@ -891,13 +1152,19 @@
       if (spec.kind === 'choice') return;
       const input = $('#pillInput', ov);
       setTimeout(() => { input.focus(); if (input.select && spec.kind !== 'time') input.select(); }, 80);
+      const btn = $('#pillSave', ov);
       const submit = () => {
+        if (btn.getAttribute('data-busy') === '1') return;
         const v = input.value.trim();
-        action.params = action.params || {};
-        action.params[slot] = v || action.params[slot] || '';
-        saveShortcuts(); closeSheet(); render();
+        const apply = () => {
+          action.params = action.params || {};
+          action.params[slot] = v || action.params[slot] || '';
+          saveShortcuts(); closeSheet(); render();
+        };
+        if (window.TapMotion) TapMotion.buttonFlow(btn, { loadingMs: 220, successMs: 260 }).then(apply);
+        else apply();
       };
-      $('#pillSave', ov).addEventListener('click', submit);
+      btn.addEventListener('click', submit);
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
     });
     if (spec.kind === 'choice') {
@@ -925,6 +1192,7 @@
     const overlay = openSheet(html, (ov) => {
       const list = $('#addList', ov);
       const paint = () => {
+        const prev = window.TapMotion ? TapMotion.capture(list, '.opt-row[data-flip]', 'data-flip') : null;
         const needle = q.trim().toLowerCase();
         const types = Object.keys(ACTIONS).filter((type) => {
           const spec = ACTIONS[type];
@@ -935,12 +1203,13 @@
         list.innerHTML = types.length ? types.map((type) => {
           const spec = ACTIONS[type];
           const demo = { type: type, params: defaultParams(type) };
-          return '<button type="button" class="opt-row" data-addtype="' + type + '">' +
+          return '<button type="button" class="opt-row" data-flip="' + type + '" data-addtype="' + type + '">' +
             badgeHTML(spec.glyph, spec.tint, 'badge-sm') +
             '<span class="opt-main"><span class="opt-title">' + esc(L(spec.name)) + '</span><span class="opt-desc">' + esc(plainSentence(demo)) + '</span></span>' +
             icon('plus') +
           '</button>';
         }).join('') : '<div class="empty-note">' + esc(t('noResults')) + '</div>';
+        if (prev) TapMotion.play(list, prev, '.opt-row[data-flip]', 'data-flip', { stagger: 0.016, enter: true, duration: 380 });
       };
       paint();
       $('#addSearch', ov).addEventListener('input', (e) => { q = e.target.value; paint(); });
@@ -973,7 +1242,7 @@
       const items = GALLERY.filter((g) => g.cat === cat);
       if (!items.length) return '';
       return '<section class="g-row">' +
-        '<div class="g-row-head"><h2 class="g-row-title">' + esc(t('cat_' + cat)) + '</h2><span class="section-count">' + esc(nd(items.length)) + '</span></div>' +
+        '<div class="g-row-head"><h2 class="g-row-title">' + esc(t('cat_' + cat)) + '</h2><span class="section-count">' + nfHTML(items.length) + '</span></div>' +
         '<div class="g-scroll">' + items.map((g) =>
           '<button type="button" class="g-card" data-gid="' + g.gid + '">' +
             badgeHTML(g.icon, g.tint) +
@@ -984,7 +1253,7 @@
       '</section>';
     }).join('');
     main.innerHTML =
-      '<div class="page-head"><h1 class="page-title">' + esc(t('gallery')) + '</h1><p class="page-sub">' + esc(t('gallerySub')) + '</p></div>' + rows;
+      '<div class="page-head"><h1 class="page-title">' + revealHTML(t('gallery')) + '</h1><p class="page-sub">' + esc(t('gallerySub')) + '</p></div>' + rows;
     main.addEventListener('click', (e) => {
       const card = e.target.closest('[data-gid]');
       if (card) openGalleryDetail(card.getAttribute('data-gid'));
@@ -1005,13 +1274,19 @@
       '<div class="preview-list">' + preview + '</div>' +
       '<div class="btn-row"><button type="button" class="btn btn-primary btn-block" id="galleryAdd">' + icon('plus') + esc(t('addToLibrary')) + '</button></div>';
     const overlay = openSheet(html, (ov) => {
-      $('#galleryAdd', ov).addEventListener('click', () => {
-        const fresh = clone(g);
-        const s = { id: uid('sc'), galleryId: g.gid, icon: fresh.icon, tint: fresh.tint, name: { fa: fresh.name.fa, en: fresh.name.en }, actions: fresh.actions.map((a) => { a.id = uid('a'); return a; }) };
-        shortcuts.unshift(s);
-        saveShortcuts();
-        closeSheet();
-        toast(t('added'));
+      const btn = $('#galleryAdd', ov);
+      btn.addEventListener('click', () => {
+        if (btn.getAttribute('data-busy') === '1') return;
+        const apply = () => {
+          const fresh = clone(g);
+          const s = { id: uid('sc'), galleryId: g.gid, icon: fresh.icon, tint: fresh.tint, name: { fa: fresh.name.fa, en: fresh.name.en }, actions: fresh.actions.map((a) => { a.id = uid('a'); return a; }) };
+          shortcuts.unshift(s);
+          saveShortcuts();
+          closeSheet();
+          toast(t('added'));
+        };
+        if (window.TapMotion) TapMotion.buttonFlow(btn, { loadingMs: 320, successMs: 340 }).then(apply);
+        else apply();
       });
     });
   }
@@ -1031,7 +1306,7 @@
   }
   function renderFriends(main) {
     const me = social.session;
-    let html = '<div class="page-head"><h1 class="page-title">' + esc(t('friends')) + '</h1><p class="page-sub">' + esc(t('friendsSub')) + '</p></div>';
+    let html = '<div class="page-head"><h1 class="page-title">' + revealHTML(t('friends')) + '</h1><p class="page-sub">' + esc(t('friendsSub')) + '</p></div>';
 
     /* --- account --- */
     if (!me) {
@@ -1079,7 +1354,7 @@
 
     /* --- friends list --- */
     if (me) {
-      html += '<div class="section-head"><h2 class="section-title">' + esc(t('myFriends')) + '</h2><span class="section-count">' + esc(nd(social.friends.length)) + '</span></div>';
+      html += '<div class="section-head"><h2 class="section-title">' + esc(t('myFriends')) + '</h2><span class="section-count">' + nfHTML(social.friends.length) + '</span></div>';
       if (!social.friends.length) {
         html += '<div class="empty-box">' + esc(t('noFriends')) + '</div>';
       } else {
@@ -1117,7 +1392,7 @@
         return;
       }
       const cp = e.target.closest('[data-copy]');
-      if (cp) { copyText(cp.getAttribute('data-copy')).then(() => toast(t('copied'))); return; }
+      if (cp) { copyText(cp.getAttribute('data-copy')).then((ok) => { if (ok) { copyFeedback(cp); toast(t('copied')); } }); return; }
       const sug = e.target.closest('[data-suggest-add]');
       if (sug) { tryAddFriend(sug.getAttribute('data-suggest-add')); return; }
       const fr = e.target.closest('[data-friend-remove]');
@@ -1214,6 +1489,8 @@
       '<div id="authBody"></div>';
     const overlay = openSheet(html, (ov) => {
       const paint = () => {
+        const segEl = $('#authSeg', ov);
+        if (segEl) segEl.dataset.active = authTab;
         $all('[data-authtab]', ov).forEach((b) => b.setAttribute('aria-selected', b.getAttribute('data-authtab') === authTab ? 'true' : 'false'));
         const body = $('#authBody', ov);
         if (authTab === 'signup') {
@@ -1226,15 +1503,21 @@
             '<div class="acct-code-label" style="margin-top:6px">' + esc(t('usernameHint')) + '</div>' +
             '<div class="form-error" id="authErr" hidden></div>' +
             '<div class="btn-row"><button type="button" class="btn btn-primary btn-block" id="suSubmit">' + esc(t('createAccount')) + '</button></div>';
-          const submit = async () => {
-            const nameEl = $('#suName', body), userEl = $('#suUsername', body);
-            showErr('#authErr', '');
-            try {
-              const acc = await TapAPI.signUp({ displayName: nameEl.value, username: userEl.value });
-              await finishAuth(acc);
-            } catch (e) { showErr('#authErr', errMsg(e && e.code)); }
+          const suBtn = $('#suSubmit', body);
+          const submit = () => {
+            if (!suBtn || suBtn.getAttribute('data-busy') === '1') return;
+            const run = async () => {
+              const nameEl = $('#suName', body), userEl = $('#suUsername', body);
+              showErr('#authErr', '');
+              try {
+                const acc = await TapAPI.signUp({ displayName: nameEl.value, username: userEl.value });
+                await finishAuth(acc);
+              } catch (e) { showErr('#authErr', errMsg(e && e.code)); }
+            };
+            if (window.TapMotion) TapMotion.buttonFlow(suBtn, { loadingMs: 280, successMs: 240 }).then(run);
+            else run();
           };
-          $('#suSubmit', body).addEventListener('click', submit);
+          suBtn.addEventListener('click', submit);
           $all('input', body).forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }));
           setTimeout(() => { const n = $('#suName', body); if (n) n.focus(); }, 90);
         } else {
@@ -1301,7 +1584,7 @@
     const overlay = openSheet(html, (ov) => {
       ov.addEventListener('click', async (e) => {
         const cp = e.target.closest('[data-copy]');
-        if (cp) { copyText(cp.getAttribute('data-copy')).then(() => toast(t('copied'))); return; }
+        if (cp) { copyText(cp.getAttribute('data-copy')).then((ok) => { if (ok) { copyFeedback(cp); toast(t('copied')); } }); return; }
         const b = e.target.closest('[data-acct]');
         if (!b) return;
         const act = b.getAttribute('data-acct');
@@ -1330,16 +1613,22 @@
       '<div class="btn-row"><button type="button" class="btn btn-primary btn-block" id="taskCreate">' + esc(t('create')) + '</button></div>';
     const overlay = openSheet(html, (ov) => {
       setTimeout(() => { const el = $('#taskTitle', ov); if (el) el.focus(); }, 90);
-      const submit = async () => {
+      const createBtn = $('#taskCreate', ov);
+      const submit = () => {
+        if (createBtn.getAttribute('data-busy') === '1') return;
         const title = $('#taskTitle', ov).value.trim();
         const radio = $('input[name="taskFriend"]:checked', ov);
         if (!title) { showErr('#taskErr', t('needTitle')); return; }
-        try {
-          await TapAPI.createSharedTask({ withId: radio ? radio.value : social.friends[0].id, title: title });
-          closeSheet(); await afterSocialChange(); toast(t('sharedCreated'));
-        } catch (e) { showErr('#taskErr', errMsg(e && e.code)); }
+        const run = async () => {
+          try {
+            await TapAPI.createSharedTask({ withId: radio ? radio.value : social.friends[0].id, title: title });
+            closeSheet(); await afterSocialChange(); toast(t('sharedCreated'));
+          } catch (e) { showErr('#taskErr', errMsg(e && e.code)); }
+        };
+        if (window.TapMotion) TapMotion.buttonFlow(createBtn, { loadingMs: 260, successMs: 300 }).then(run);
+        else run();
       };
-      $('#taskCreate', ov).addEventListener('click', submit);
+      createBtn.addEventListener('click', submit);
       $('#taskTitle', ov).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
     });
   }
@@ -1366,11 +1655,14 @@
         chosenShortcut = row.getAttribute('data-pickshare');
         $all('[data-pickshare]', ov).forEach((r) => r.setAttribute('aria-selected', r === row ? 'true' : 'false'));
       });
-      $('#shareCreate', ov).addEventListener('click', async () => {
+      const shareBtn = $('#shareCreate', ov);
+      shareBtn.addEventListener('click', async () => {
+        if (shareBtn.getAttribute('data-busy') === '1') return;
         if (!chosenShortcut) { showErr('#shareErr', t('pickShortcut')); return; }
         const radio = $('input[name="shareFriend"]:checked', ov);
         const s = getShortcut(chosenShortcut);
         if (!s) return;
+        if (window.TapMotion) await TapMotion.buttonFlow(shareBtn, { loadingMs: 260, successMs: 280 });
         try {
           await TapAPI.shareShortcut({ withId: radio ? radio.value : social.friends[0].id, shortcut: s });
           closeSheet(); await afterSocialChange(); toast(t('sharedCreated'));
@@ -1408,6 +1700,12 @@
     const fresh = main.cloneNode(false);
     main.replaceWith(fresh);
     main = fresh;
+    const viewKey = r.view + ':' + (r.id || state.tab);
+    if (render._key !== viewKey && window.TapMotion && !TapMotion.reduced()) {
+      fresh.classList.add('v-enter');
+      setTimeout(() => fresh.classList.remove('v-enter'), 480);
+    }
+    render._key = viewKey;
     if (r.view === 'editor') {
       renderEditor(main, r.id);
     } else if (state.tab === 'gallery') {
@@ -1447,15 +1745,31 @@
       if (!b) return;
       const nl = b.getAttribute('data-lang');
       if (nl === state.lang) return;
-      state.lang = nl;
-      savePrefs();
-      render();
+      const mutate = () => { state.lang = nl; savePrefs(); render(); };
+      if (window.TapMotion) TapMotion.transition(mutate, { mode: 'lang' });
+      else mutate();
     });
-    $('#themeBtn').addEventListener('click', () => {
-      state.theme = state.theme === 'dark' ? 'light' : 'dark';
-      savePrefs();
-      render();
+    $('#themeBtn').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const mutate = () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; savePrefs(); render(); };
+      if (window.TapMotion) TapMotion.transition(mutate, { mode: 'theme', x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      else mutate();
     });
+
+    /* tactile press feedback (mouse + touch) */
+    const pressSel = '.tile, .g-card, .btn, .icon-btn, .tab-btn, .chip, .mini-add, .add-action, .fab-run, .ed-done, .switch, .copy-chip, .shared-card, .opt-row, .sheet-close, .tint-opt, .icon-opt';
+    let pressedEl = null;
+    document.addEventListener('pointerdown', (e) => {
+      const el = e.target.closest(pressSel);
+      if (!el) return;
+      if (pressedEl && pressedEl !== el) pressedEl.classList.remove('pressing');
+      el.classList.add('pressing');
+      pressedEl = el;
+    }, { passive: true });
+    const clearPress = () => { if (pressedEl) { pressedEl.classList.remove('pressing'); pressedEl = null; } };
+    document.addEventListener('pointerup', clearPress, true);
+    document.addEventListener('pointercancel', clearPress, true);
+    window.addEventListener('blur', clearPress);
     $('#accountBtn').addEventListener('click', () => {
       if (social.session) openAccountSheet(); else openAuthSheet('signup');
     });

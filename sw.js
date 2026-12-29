@@ -1,18 +1,19 @@
-/* TapCard (تَپ‌کارت) v3 — PWA service worker.
+/* TapCard (تَپ‌کارت) v3.5 — PWA service worker.
    All precache paths are relative so the app works at any sub-path
    (e.g. /bento-shortcuts/). When you edit app files, bump CACHE_VERSION. */
-const CACHE_VERSION = 'tapcard-v3.0.0';
+const CACHE_VERSION = 'tapcard-v3.5.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=3.0.0',
-  './api.js?v=3.0.0',
-  './app.js?v=3.0.0',
+  './styles.css?v=3.5.0',
+  './api.js?v=3.5.0',
+  './motion.js?v=3.5.0',
+  './app.js?v=3.5.0',
   './manifest.json',
-  './icon-192.png?v=3.0.0',
-  './icon-512.png?v=3.0.0',
-  './favicon.png?v=3.0.0',
-  './apple-touch-icon.png?v=3.0.0',
+  './icon-192.png?v=3.5.0',
+  './icon-512.png?v=3.5.0',
+  './favicon.png?v=3.5.0',
+  './apple-touch-icon.png?v=3.5.0',
   './fonts/vazirmatn-arabic.woff2',
   './fonts/vazirmatn-latin.woff2',
   './fonts/vazirmatn-latin-ext.woff2'
