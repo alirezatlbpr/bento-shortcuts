@@ -1,19 +1,18 @@
-/* TapCard (تَپ‌کارت) PWA service worker (v2.2.2).
+/* TapCard (تَپ‌کارت) v3 — PWA service worker.
    All precache paths are relative so the app works at any sub-path
-   (e.g. /bento-shortcuts/ or /tapcard/ after a repo rename).
-   When you edit the app files, bump CACHE_VERSION so installed copies update. */
-const CACHE_VERSION = 'tapcard-v2.2.2';
+   (e.g. /bento-shortcuts/). When you edit app files, bump CACHE_VERSION. */
+const CACHE_VERSION = 'tapcard-v3.0.0';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=2.2.2',
-  './app.js?v=2.2.2',
-  './qrcode.min.js?v=2.2.2',
+  './styles.css?v=3.0.0',
+  './api.js?v=3.0.0',
+  './app.js?v=3.0.0',
   './manifest.json',
-  './icon-192.png?v=2.2.2',
-  './icon-512.png?v=2.2.2',
-  './favicon.png?v=2.2.2',
-  './apple-touch-icon.png?v=2.2.2',
+  './icon-192.png?v=3.0.0',
+  './icon-512.png?v=3.0.0',
+  './favicon.png?v=3.0.0',
+  './apple-touch-icon.png?v=3.0.0',
   './fonts/vazirmatn-arabic.woff2',
   './fonts/vazirmatn-latin.woff2',
   './fonts/vazirmatn-latin-ext.woff2'
@@ -39,12 +38,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-
-  // Webhook POSTs and other changing requests must never be answered from cache.
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Direct webhook fetches go to third-party origins; leave them to the browser.
+  // Third-party origins are never answered from the app cache.
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
@@ -72,19 +69,6 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => cached);
-    })
-  );
-});
-
-self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ('focus' in client) return client.focus();
-      }
-      if (self.clients.openWindow) return self.clients.openWindow('./index.html');
-      return undefined;
     })
   );
 });

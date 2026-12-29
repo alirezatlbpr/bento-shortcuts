@@ -1,15 +1,15 @@
 {
   "id": "./",
-  "name": "تَپ‌کارت — میان‌برهای هوشمند",
-  "short_name": "تَپ‌کارت",
-  "description": "تَپ‌کارت؛ میان‌برهای یک‌لمسی با چیدمان بنتو گرید: گالری آماده، زنجیرهٔ اکشن بصری، تایمر تمرکز، کارت QR برای دوستان، آمار اجرا و وب‌هوک.",
+  "name": "تَپ‌کارت — TapCard",
+  "short_name": "TapCard",
+  "description": "تَپ‌کارت v3 — شورت‌کات‌های یک‌لمسی با ویرایشگر جمله‌ای، تم روز و شب، فارسی و انگلیسی، و کارها و شورت‌کات‌های مشترک با دوستان.",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#07080E",
-  "theme_color": "#07080E",
+  "background_color": "#0B0B0F",
+  "theme_color": "#0B0B0F",
   "categories": ["productivity", "utilities"],
   "icons": [
     {

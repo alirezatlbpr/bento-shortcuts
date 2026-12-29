@@ -1,3149 +1,1484 @@
-  (function () {
-    'use strict';
+/* ============================================================
+   TapCard v3 — Phase 1 web app (vanilla JS, no framework)
+   Library · Sentence Editor · Gallery · Friends & Shared
+   ============================================================ */
+(function () {
+  'use strict';
 
-    const IS_PWA = window.BENTO_PWA === true;
-    const PREFIX = 'bentoShortcuts.v1.';
-    const K_INDEX = PREFIX + 'index';
-    const K_ORDER = PREFIX + 'order';
-    const K_ITEM = function (id) { return PREFIX + 'item.' + id; };
-    const K_ENABLED = function (id) { return PREFIX + 'enabled.' + id; };
-    const K_DELETED = function (id) { return PREFIX + 'deleted.' + id; };
-    const K_TIMER = 'bentoShortcuts.session.timer';
-    const K_STATS = 'bentoShortcuts.v2.stats';
-    const K_PREFS = 'bentoShortcuts.v2.prefs';
-    const BASE_TITLE = 'تَپ‌کارت';
-    const FULL_TITLE = 'تَپ‌کارت — میان‌برهای هوشمند';
+  /* ------------------------------------------------------------
+     1. Icons — one minimalist stroke family (24px grid, 2px)
+     ------------------------------------------------------------ */
+  const ICONS = {
+    bolt: '<path d="M13 2L5 13h6l-1 9 8-11h-6l1-9z"/>',
+    wallet: '<path d="M3 7a2 2 0 0 1 2-2h13a1 1 0 0 1 1 1v2"/><path d="M3 7v10a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-3"/><path d="M20 10h-5a2 2 0 0 0 0 4h5a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1z"/>',
+    pin: '<path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+    lamp: '<path d="M8 4h8l2 7H6l2-7z"/><path d="M12 11v6"/><path d="M8 20h8"/><path d="M10 17h4"/>',
+    play: '<path d="M8 5.2v13.6L19 12 8 5.2z" fill="currentColor" stroke="none"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/>',
+    sunrise: '<path d="M3 18h18"/><path d="M7 15a5 5 0 0 1 10 0"/><path d="M12 3v4"/><path d="M5 8.5L6.5 10"/><path d="M19 8.5L17.5 10"/><path d="M2 21h20"/>',
+    message: '<path d="M4 5h16v11H9l-5 4V5z"/>',
+    bell: '<path d="M6 16v-5a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+    volume: '<path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16.5 9a4 4 0 0 1 0 6"/><path d="M19 6.5a8 8 0 0 1 0 11"/>',
+    flashlight: '<path d="M8 3h8v4l-2 2v12h-4V9L8 7V3z"/><path d="M8 5.5h8"/>',
+    copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',
+    link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1.2 1.2"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1.2-1.2"/>',
+    hourglass: '<path d="M7 3h10M7 21h10M8 3v3.5L12 11l4-4.5V3M8 21v-3.5L12 13l4 4.5V21"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+    alarm: '<circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5"/><path d="M5 3l2.5 2.5M19 3l-2.5 2.5"/>',
+    music: '<path d="M9 18V5l10-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    sparkles: '<path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3z"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>',
+    heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    coffee: '<path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M17 10h2a2 2 0 0 1 0 4h-2"/><path d="M8 3v2M12 3v2"/>',
+    home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+    search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    dots: '<circle cx="5" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.7" fill="currentColor" stroke="none"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    chevron: '<path d="M15 5l-7 7 7 7"/>',
+    pencil: '<path d="M4 20l4.5-1L19 8.5a2.1 2.1 0 0 0-3-3L5.5 16 4 20z"/>',
+    trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 5.2a3.5 3.5 0 0 1 0 6.6"/><path d="M18 14.5a6 6 0 0 1 3.5 5.5"/>',
+    logout: '<path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M15 8l4 4-4 4M19 12H9"/>',
+    stop: '<rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor" stroke="none"/>',
+    swap: '<path d="M4 8h14M14 4l4 4-4 4"/><path d="M20 16H6M10 12l-4 4 4 4"/>'
+  };
+  const GLYPH_CHOICES = ['bolt', 'wallet', 'pin', 'lamp', 'play', 'moon', 'clock', 'sunrise', 'message', 'bell', 'volume', 'flashlight', 'copy', 'link', 'hourglass', 'globe', 'alarm', 'music', 'sparkles', 'star', 'heart', 'coffee', 'home', 'sun'];
+  const TINTS = ['sky', 'steel', 'violet'];
 
-    const SIZES = ['1x1', '2x1', '2x2'];
-    const SIZE_OPTIONS = [
-      { id: '1x1', label: 'کوچک', hint: '۱×۱' },
-      { id: '2x1', label: 'عریض', hint: '۲×۱' },
-      { id: '2x2', label: 'بزرگ', hint: '۲×۲' }
+  function icon(name, cls) {
+    return '<svg' + (cls ? ' class="' + cls + '"' : '') + ' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICONS[name] || ICONS.bolt) + '</svg>';
+  }
+
+  /* ------------------------------------------------------------
+     2. Strings (FA / EN)
+     ------------------------------------------------------------ */
+  const STR = {
+    fa: {
+      library: 'کتابخانه', gallery: 'گالری', friends: 'دوستان',
+      searchPlaceholder: 'جست‌وجوی تَپ‌کارت‌ها…',
+      actionsCount: '{n} اکشن',
+      newShortcut: 'شورت‌کات جدید', untitled: 'شورت‌کات بی‌نام',
+      noResults: 'شورت‌کاتی پیدا نشد',
+      done: 'تمام', addAction: 'افزودن اکشن', removeAction: 'حذف اکشن',
+      rename: 'تغییر نام', renameHint: 'نام تَپ‌کارت را بنویس', namePlaceholder: 'نام…',
+      save: 'ذخیره', cancel: 'انصراف', close: 'بستن',
+      chooseValue: 'تغییر {label}', chooseIcon: 'انتخاب آیکون و رنگ',
+      addActionTitle: 'افزودن اکشن', searchActions: 'جست‌وجوی اکشن‌ها…',
+      catAll: 'همه', cat_communication: 'ارتباطات', cat_focus: 'تمرکز', cat_device: 'دستگاه', cat_media: 'رسانه', cat_utilities: 'ابزار', cat_essentials: 'ضروری‌ها', cat_home: 'خانه',
+      edit: 'ویرایش', duplicate: 'تکثیر', delete: 'حذف', shareWithFriend: 'اشتراک با دوست',
+      deleted: 'حذف شد', duplicated: 'تکثیر شد', saved: 'ذخیره شد',
+      run: 'اجرا', running: 'در حال اجرا…', runDone: 'انجام شد', stopped: 'متوقف شد', stop: 'توقف',
+      options: 'گزینه‌ها',
+      addFriend: 'افزودن دوست', addFriendPlaceholder: 'کد دوست: TC-XXXX', add: 'افزودن',
+      friendAdded: '{name} به دوستان اضافه شد', friendNotFound: 'کدی با این شماره پیدا نشد', alreadyFriend: 'این دوست از قبل اضافه شده', cannotAddSelf: 'این کد خودتونه!',
+      suggested: 'پیشنهاد برای شروع', myFriends: 'دوستان من',
+      noFriends: 'هنوز دوستی اضافه نکردی. کد بالات را برای دوستت بفرست یا یکی از پیشنهادها را اضافه کن.',
+      shared: 'کارها و شورت‌کات‌های مشترک',
+      sharedEmpty: 'هنوز چیزی به اشتراک نگذاشتی. یک کار مشترک بساز یا یکی از شورت‌کات‌هات را با دوستت شریک کن.',
+      newTask: 'کار مشترک', shareShortcutBtn: 'اشتراک شورت‌کات',
+      taskTitlePlaceholder: 'مثلاً: خرید کردن', newTaskTitle: 'کار مشترک جدید',
+      shareShortcutTitle: 'اشتراک شورت‌کات', pickFriend: 'با کی؟', pickShortcut: 'کدام شورت‌کات؟',
+      create: 'ساختن', needFriend: 'اول یک دوست اضافه کن.', needTitle: 'یه عنوان بنویس.',
+      sharedCreated: 'به اشتراک گذاشته شد', noShortcutsToShare: 'شورت‌کاتی در کتابخانه نداری.',
+      task: 'کار', shortcut: 'شورت‌کات', withFriend: 'با {name}', byYou: 'ساختهٔ تو', byThem: 'ساختهٔ {name}',
+      yourAccount: 'حساب تو', signedOutTitle: 'به تَپ‌کارت وصل شو',
+      signedOutDesc: 'با ساخت حساب، یک نام کاربری و کد دوستِ کوتاه می‌گیری تا شورت‌کات‌ها و کارها را با دوستانت مشترک کنی.',
+      createAccount: 'ساخت حساب', signIn: 'ورود', signOut: 'خروج از حساب', switchAccount: 'عوض کردن حساب',
+      displayName: 'نام نمایشی', username: 'نام کاربری', usernameHint: 'حروف انگلیسی، عدد و _ (۳ تا ۱۶ حرف)',
+      usernameTaken: 'این نام کاربری قبلاً گرفته شده', needName: 'نامت را بنویس', needUsername: 'نام کاربری باید ۳ تا ۱۶ حرف انگلیسی، عدد یا _ باشد',
+      accountCreated: 'حسابت ساخته شد!', signedIn: 'خوش اومدی!', yourCode: 'کد دوست', copyCode: 'کپی کد', copied: 'کپی شد',
+      existingAccounts: 'حساب‌های موجود (نسخهٔ نمایشی)', signInHint: 'با نام کاربری یا کد دوست وارد شو', or: 'یا',
+      noAccount: 'حسابی با این مشخصات پیدا نشد', authSub: 'حساب تَپ‌کارت', signupTab: 'ساخت حساب', signinTab: 'ورود',
+      gallerySub: 'شورت‌کات‌های آماده؛ با یک لمس به کتابخانه اضافه‌اش کن.',
+      addToLibrary: 'افزودن به کتابخانه', added: 'به کتابخانه اضافه شد', back: 'بازگشت',
+      footnote: 'نسخهٔ نمایشی قدم ۱ — اجرای اکشن‌ها شبیه‌سازی می‌شود و اطلاعات روی همین دستگاه ذخیره می‌شود.',
+      friendsSub: 'حساب بساز، با کد دوست اضافه کن و کارها و شورت‌کات‌ها را با هم داشته باشید.',
+      memberYou: 'تو', textEmpty: 'متن', timeLabel: 'زمان', removeFriend: 'حذف دوست',
+      sharedByHint: 'با سوییچ کردن حساب به دوستت، همین‌جا می‌تونی کار مشترک را تیک بزنی یا شورت‌کات را اجرا کنی.',
+      pendingFriend: 'بعد از ورود، {code} اضافه می‌شود.',
+      edEmpty: 'هنوز اکشنی ندارد. «افزودن اکشن» را بزن تا شورت‌کات ساخته شود.',
+      signedOut: 'از حساب خارج شدی',
+      tint_sky: 'آبی', tint_steel: 'فولادی', tint_violet: 'بنفش'
+    },
+    en: {
+      library: 'Library', gallery: 'Gallery', friends: 'Friends',
+      searchPlaceholder: 'Search tapcards…',
+      actionsCount: '{n} actions',
+      newShortcut: 'New shortcut', untitled: 'Untitled shortcut',
+      noResults: 'No shortcuts found',
+      done: 'Done', addAction: 'Add action', removeAction: 'Remove action',
+      rename: 'Rename', renameHint: 'Name your tapcard', namePlaceholder: 'Name…',
+      save: 'Save', cancel: 'Cancel', close: 'Close',
+      chooseValue: 'Change {label}', chooseIcon: 'Icon & colour',
+      addActionTitle: 'Add action', searchActions: 'Search actions…',
+      catAll: 'All', cat_communication: 'Communication', cat_focus: 'Focus', cat_device: 'Device', cat_media: 'Media', cat_utilities: 'Utilities', cat_essentials: 'Essentials', cat_home: 'Home',
+      edit: 'Edit', duplicate: 'Duplicate', delete: 'Delete', shareWithFriend: 'Share with a friend',
+      deleted: 'Deleted', duplicated: 'Duplicated', saved: 'Saved',
+      run: 'Run', running: 'Running…', runDone: 'Done', stopped: 'Stopped', stop: 'Stop',
+      options: 'Options',
+      addFriend: 'Add friend', addFriendPlaceholder: 'Friend code: TC-XXXX', add: 'Add',
+      friendAdded: '{name} added as a friend', friendNotFound: 'No account found with that code', alreadyFriend: 'Already friends', cannotAddSelf: "That's your own code!",
+      suggested: 'Suggested to try', myFriends: 'My friends',
+      noFriends: 'No friends yet. Share your code above or add one of the suggestions.',
+      shared: 'Shared tasks & shortcuts',
+      sharedEmpty: 'Nothing shared yet. Create a shared task or share one of your shortcuts.',
+      newTask: 'Shared task', shareShortcutBtn: 'Share shortcut',
+      taskTitlePlaceholder: 'e.g. Buy groceries', newTaskTitle: 'New shared task',
+      shareShortcutTitle: 'Share a shortcut', pickFriend: 'With whom?', pickShortcut: 'Which shortcut?',
+      create: 'Create', needFriend: 'Add a friend first.', needTitle: 'Enter a title.',
+      sharedCreated: 'Shared', noShortcutsToShare: 'No shortcuts in your library.',
+      task: 'Task', shortcut: 'Shortcut', withFriend: 'with {name}', byYou: 'by you', byThem: 'by {name}',
+      yourAccount: 'Your account', signedOutTitle: 'Join TapCard',
+      signedOutDesc: 'Create an account to get a username and a short friend code, then share shortcuts and tasks with friends.',
+      createAccount: 'Create account', signIn: 'Sign in', signOut: 'Sign out', switchAccount: 'Switch account',
+      displayName: 'Display name', username: 'Username', usernameHint: 'a–z, 0–9, _ (3–16 chars)',
+      usernameTaken: 'That username is taken', needName: 'Enter your name', needUsername: 'Username must be 3–16 chars (a–z, 0–9, _)',
+      accountCreated: 'Account created!', signedIn: 'Welcome back!', yourCode: 'Friend code', copyCode: 'Copy code', copied: 'Copied',
+      existingAccounts: 'Existing accounts (demo)', signInHint: 'Sign in with username or friend code', or: 'or',
+      noAccount: 'No account matches that', authSub: 'TapCard account', signupTab: 'Sign up', signinTab: 'Sign in',
+      gallerySub: 'Curated shortcuts — add one to your library in a tap.',
+      addToLibrary: 'Add to Library', added: 'Added to library', back: 'Back',
+      footnote: 'Phase 1 demo build — actions are simulated and data stays on this device.',
+      friendsSub: 'Create an account, add friends by code, and share tasks and shortcuts together.',
+      memberYou: 'you', textEmpty: 'Text', timeLabel: 'Time', removeFriend: 'Remove friend',
+      sharedByHint: 'Switch to your friend’s account to tick the shared task or run the shared shortcut from the other side.',
+      pendingFriend: '{code} will be added right after you sign in.',
+      edEmpty: 'No actions yet. Tap “Add action” to build your shortcut.',
+      signedOut: 'Signed out',
+      tint_sky: 'Sky', tint_steel: 'Steel', tint_violet: 'Violet'
+    }
+  };
+
+  /* ------------------------------------------------------------
+     3. Action catalogue (sentence templates + slot specs)
+     ------------------------------------------------------------ */
+  const ON_OFF = [{ v: 'on', fa: 'روشن', en: 'on' }, { v: 'off', fa: 'خاموش', en: 'off' }];
+  const DND_MODES = [
+    { v: 'dnd', fa: 'مزاحم نشوید', en: 'Do Not Disturb' },
+    { v: 'sleep', fa: 'خواب', en: 'Sleep' },
+    { v: 'work', fa: 'کار', en: 'Work' },
+    { v: 'personal', fa: 'شخصی', en: 'Personal' }
+  ];
+  const MSG_APPS = [
+    { v: 'telegram', fa: 'تلگرام', en: 'Telegram' },
+    { v: 'whatsapp', fa: 'واتساپ', en: 'WhatsApp' },
+    { v: 'sms', fa: 'پیامک', en: 'SMS' }
+  ];
+  const minutes = (arr) => arr.map((n) => ({ v: String(n), fa: faNum(n) + ' دقیقه', en: n + ' min' }));
+  const percents = [20, 50, 80, 100].map((n) => ({ v: String(n), fa: faNum(n) + '٪', en: n + '%' }));
+  const DEVICES = [
+    { v: 'bedroom', fa: 'اسپیکر اتاق خواب', en: 'Bedroom Speaker' },
+    { v: 'kitchen', fa: 'اسپیکر آشپزخانه', en: 'Kitchen Speaker' },
+    { v: 'headphones', fa: 'هدفون', en: 'Headphones' }
+  ];
+
+  const ACTIONS = {
+    message: {
+      glyph: 'message', tint: 'sky', cat: 'communication',
+      name: { fa: 'ارسال پیام', en: 'Send Message' },
+      tpl: {
+        fa: ['ارسال ', { slot: 'text', kind: 'text', label: 'پیام', tone: 'blue' }, ' با ', { slot: 'app', kind: 'choice', label: 'اپ', tone: 'violet', options: MSG_APPS }],
+        en: ['Send ', { slot: 'text', kind: 'text', label: 'Message', tone: 'blue' }, ' via ', { slot: 'app', kind: 'choice', label: 'App', tone: 'violet', options: MSG_APPS }]
+      },
+      def: { text: { fa: 'سلام!', en: 'Hello!' }, app: 'telegram' }
+    },
+    timer: {
+      glyph: 'clock', tint: 'sky', cat: 'utilities',
+      name: { fa: 'تایمر', en: 'Timer' },
+      tpl: {
+        fa: ['تایمر ', { slot: 'duration', kind: 'choice', label: 'مدت', tone: 'blue', options: minutes([5, 10, 15, 25, 30, 45, 60]) }],
+        en: ['Timer ', { slot: 'duration', kind: 'choice', label: 'Duration', tone: 'blue', options: minutes([5, 10, 15, 25, 30, 45, 60]) }]
+      },
+      def: { duration: '25' }
+    },
+    dnd: {
+      glyph: 'moon', tint: 'violet', cat: 'focus',
+      name: { fa: 'حالت مزاحم نشوید', en: 'Do Not Disturb' },
+      tpl: {
+        fa: ['حالت ', { slot: 'mode', kind: 'choice', label: 'حالت', tone: 'violet', options: DND_MODES }, ' را ', { slot: 'state', kind: 'choice', label: 'وضعیت', tone: 'steel', options: ON_OFF }, ' کن'],
+        en: ['Turn ', { slot: 'state', kind: 'choice', label: 'State', tone: 'steel', options: ON_OFF }, ' ', { slot: 'mode', kind: 'choice', label: 'Focus', tone: 'violet', options: DND_MODES }]
+      },
+      def: { mode: 'dnd', state: 'on' }
+    },
+    brightness: {
+      glyph: 'sun', tint: 'sky', cat: 'device',
+      name: { fa: 'روشنایی صفحه', en: 'Set Brightness' },
+      tpl: {
+        fa: ['تنظیم روشنایی روی ', { slot: 'level', kind: 'choice', label: 'روشنایی', tone: 'blue', options: percents }],
+        en: ['Set brightness to ', { slot: 'level', kind: 'choice', label: 'Brightness', tone: 'blue', options: percents }]
+      },
+      def: { level: '80' }
+    },
+    volume: {
+      glyph: 'volume', tint: 'sky', cat: 'device',
+      name: { fa: 'صدا', en: 'Set Volume' },
+      tpl: {
+        fa: ['تنظیم صدا روی ', { slot: 'level', kind: 'choice', label: 'صدا', tone: 'blue', options: percents }],
+        en: ['Set volume to ', { slot: 'level', kind: 'choice', label: 'Volume', tone: 'blue', options: percents }]
+      },
+      def: { level: '50' }
+    },
+    flashlight: {
+      glyph: 'flashlight', tint: 'steel', cat: 'device',
+      name: { fa: 'چراغ‌قوه', en: 'Flashlight' },
+      tpl: {
+        fa: ['چراغ‌قوه ', { slot: 'state', kind: 'choice', label: 'وضعیت', tone: 'steel', options: ON_OFF }],
+        en: ['Flashlight ', { slot: 'state', kind: 'choice', label: 'State', tone: 'steel', options: ON_OFF }]
+      },
+      def: { state: 'on' }
+    },
+    speak: {
+      glyph: 'music', tint: 'violet', cat: 'media',
+      name: { fa: 'خواندن با صدا', en: 'Speak Text' },
+      tpl: {
+        fa: ['خواندن ', { slot: 'text', kind: 'text', label: 'متن', tone: 'violet' }, ' با صدای بلند'],
+        en: ['Speak ', { slot: 'text', kind: 'text', label: 'Text', tone: 'violet' }]
+      },
+      def: { text: { fa: 'وقت حرکت است!', en: 'Time to go!' } }
+    },
+    copy: {
+      glyph: 'copy', tint: 'steel', cat: 'utilities',
+      name: { fa: 'کپی در کلیپ‌بورد', en: 'Copy to Clipboard' },
+      tpl: {
+        fa: ['کپی ', { slot: 'text', kind: 'text', label: 'متن', tone: 'blue' }, ' در کلیپ‌بورد'],
+        en: ['Copy ', { slot: 'text', kind: 'text', label: 'Text', tone: 'blue' }, ' to clipboard']
+      },
+      def: { text: { fa: 'متن من', en: 'My text' } }
+    },
+    webhook: {
+      glyph: 'link', tint: 'steel', cat: 'utilities',
+      name: { fa: 'درخواست وب‌هوک', en: 'Send Webhook' },
+      tpl: {
+        fa: ['ارسال درخواست به ', { slot: 'url', kind: 'text', label: 'آدرس', tone: 'steel' }],
+        en: ['Send request to ', { slot: 'url', kind: 'text', label: 'URL', tone: 'steel' }]
+      },
+      def: { url: 'https://api.example.com/hook' }
+    },
+    open: {
+      glyph: 'globe', tint: 'sky', cat: 'utilities',
+      name: { fa: 'باز کردن لینک', en: 'Open URL' },
+      tpl: {
+        fa: ['باز کردن ', { slot: 'url', kind: 'text', label: 'آدرس', tone: 'blue' }],
+        en: ['Open ', { slot: 'url', kind: 'text', label: 'URL', tone: 'blue' }]
+      },
+      def: { url: { fa: 'https://maps.google.com', en: 'https://maps.google.com' } }
+    },
+    notify: {
+      glyph: 'bell', tint: 'violet', cat: 'utilities',
+      name: { fa: 'نمایش اعلان', en: 'Show Notification' },
+      tpl: {
+        fa: ['نمایش اعلان ', { slot: 'text', kind: 'text', label: 'متن', tone: 'violet' }],
+        en: ['Show notification ', { slot: 'text', kind: 'text', label: 'Message', tone: 'violet' }]
+      },
+      def: { text: { fa: 'انجام شد!', en: 'All done!' } }
+    },
+    alarm: {
+      glyph: 'alarm', tint: 'violet', cat: 'utilities',
+      name: { fa: 'تنظیم آلارم', en: 'Set Alarm' },
+      tpl: {
+        fa: ['تنظیم آلارم برای ', { slot: 'time', kind: 'time', label: 'ساعت', tone: 'blue' }],
+        en: ['Set alarm for ', { slot: 'time', kind: 'time', label: 'Time', tone: 'blue' }]
+      },
+      def: { time: '07:00' }
+    },
+    play: {
+      glyph: 'music', tint: 'violet', cat: 'media',
+      name: { fa: 'پخش موسیقی', en: 'Play Music' },
+      tpl: {
+        fa: ['پخش ', { slot: 'text', kind: 'text', label: 'پلی‌لیست', tone: 'violet' }, ' روی ', { slot: 'device', kind: 'choice', label: 'دستگاه', tone: 'blue', options: DEVICES }],
+        en: ['Play ', { slot: 'text', kind: 'text', label: 'Playlist', tone: 'violet' }, ' on ', { slot: 'device', kind: 'choice', label: 'Device', tone: 'blue', options: DEVICES }]
+      },
+      def: { text: { fa: 'موسیقی آرام', en: 'Sleep Ambient' }, device: 'bedroom' }
+    },
+    wait: {
+      glyph: 'hourglass', tint: 'steel', cat: 'utilities',
+      name: { fa: 'صبر کن', en: 'Wait' },
+      tpl: {
+        fa: ['صبر ', { slot: 'duration', kind: 'choice', label: 'مدت', tone: 'blue', options: minutes([1, 5, 10, 15, 30]) }],
+        en: ['Wait ', { slot: 'duration', kind: 'choice', label: 'Duration', tone: 'blue', options: minutes([1, 5, 10, 15, 30]) }]
+      },
+      def: { duration: '5' }
+    }
+  };
+  const ACTION_CATS = ['communication', 'focus', 'device', 'media', 'utilities'];
+
+  /* ------------------------------------------------------------
+     4. Seed data
+     ------------------------------------------------------------ */
+  const mk = (type, params) => ({ id: uid('a'), type: type, params: params || {} });
+  const mkName = (fa, en) => ({ fa: fa, en: en });
+
+  function seedShortcuts() {
+    return [
+      { id: 'sc_pay', icon: 'wallet', tint: 'sky', name: mkName('پرداخت و ثبت', 'Tap to Pay & Log'), actions: [
+        mk('copy', { text: { fa: 'پرداخت ۱۲۰٬۰۰۰ تومان', en: 'Paid $12.00' } }),
+        mk('notify', { text: { fa: 'پرداخت ثبت شد', en: 'Payment logged' } }),
+        mk('webhook', { url: 'https://api.tapcard.app/log' })
+      ] },
+      { id: 'sc_commute', icon: 'pin', tint: 'steel', name: mkName('حالت مسیر', 'Commute Mode'), actions: [
+        mk('dnd', { mode: 'work', state: 'off' }),
+        mk('volume', { level: '80' }),
+        mk('open', { url: 'https://maps.google.com' }),
+        mk('speak', { text: { fa: 'دارم می‌رسم!', en: 'On my way!' } })
+      ] },
+      { id: 'sc_home', icon: 'lamp', tint: 'sky', name: mkName('رسیدن به خانه', 'Arrive Home'), actions: [
+        mk('brightness', { level: '80' }),
+        mk('dnd', { mode: 'dnd', state: 'off' }),
+        mk('speak', { text: { fa: 'خوش اومدی!', en: 'Welcome home!' } })
+      ] },
+      { id: 'sc_work', icon: 'play', tint: 'violet', name: mkName('تمرکز کاری', 'Work Focus'), actions: [
+        mk('dnd', { mode: 'work', state: 'on' }),
+        mk('brightness', { level: '50' }),
+        mk('timer', { duration: '25' }),
+        mk('notify', { text: { fa: 'جلسهٔ تمرکز شروع شد', en: 'Focus session started' } })
+      ] },
+      { id: 'sc_bed', icon: 'moon', tint: 'violet', name: mkName('روتین خواب', 'Bedtime Routine'), actions: [
+        mk('dnd', { mode: 'sleep', state: 'on' }),
+        mk('alarm', { time: '07:00' }),
+        mk('play', { text: { fa: 'موسیقی آرام', en: 'Sleep Ambient' }, device: 'bedroom' })
+      ] },
+      { id: 'sc_timer', icon: 'clock', tint: 'sky', name: mkName('تایمر سریع', 'Quick Timer'), actions: [
+        mk('timer', { duration: '10' }),
+        mk('notify', { text: { fa: 'زمان تمام شد', en: 'Time is up' } })
+      ] },
+      { id: 'sc_morning', icon: 'sunrise', tint: 'sky', name: mkName('شروع صبح', 'Morning Kickstart'), actions: [
+        mk('dnd', { mode: 'sleep', state: 'off' }),
+        mk('brightness', { level: '100' }),
+        mk('speak', { text: { fa: 'صبح بخیر! روز خوبی داشته باشی', en: 'Good morning! Have a great day' } })
+      ] }
     ];
-    const THEMES = ['ink', 'indigo', 'coral', 'mint', 'sun', 'sky', 'lilac', 'lime', 'cream'];
-    const THEME_LABELS = {
-      ink: 'ذغالی', indigo: 'نیلی', coral: 'مرجانی', mint: 'نعنایی', sun: 'آفتابی',
-      sky: 'آسمانی', lilac: 'یاسی', lime: 'لیمویی', cream: 'سفید'
-    };
-    const THEME_SAMPLE = {
-      ink: '#17181D', indigo: '#4F46E5', coral: '#FF6B5E', mint: '#A7EFC8',
-      sun: '#FFD96A', sky: '#9BD8FF', lilac: '#D8C7FF', lime: '#D9FF69', cream: '#FFFFFF'
-    };
-    const CATEGORIES = [
-      { id: 'daily', label: 'روزمره', color: '#FFB84D' },
-      { id: 'comms', label: 'ارتباط', color: '#5AC8FA' },
-      { id: 'focus', label: 'تمرکز', color: '#B69CFF' },
-      { id: 'smart', label: 'هوشمند', color: '#6EE7B7' }
-    ];
-    const CATEGORY_ICON = { all: 'grid', daily: 'sun', comms: 'chat', focus: 'bolt', smart: 'sparkles' };
-    const CATEGORY_MAP = {};
-    CATEGORIES.forEach(function (c) { CATEGORY_MAP[c.id] = c; });
-    const FILTERS = [{ id: 'all', label: 'همه' }].concat(CATEGORIES);
-    const DEFAULT_PREFS = { theme: 'obsidian', installBannerDismissed: false };
-    const ACTION_TYPES = [
-      { type: 'copy', label: 'کپی متن' },
-      { type: 'open', label: 'باز کردن لینک / اپ' },
-      { type: 'call', label: 'تماس تلفنی' },
-      { type: 'sms', label: 'پیامک' },
-      { type: 'whatsapp', label: 'واتساپ' },
-      { type: 'telegram', label: 'تلگرام' },
-      { type: 'timer', label: 'شروع تایمر' },
-      { type: 'webhook', label: 'وب‌هوک / API' },
-      { type: 'share', label: 'اشتراک‌گذاری' },
-      { type: 'speak', label: 'خواندن با صدا' },
-      { type: 'location', label: 'گرفتن موقعیت' }
-    ];
-    const ACTION_LABEL = {};
-    ACTION_TYPES.forEach(function (item) { ACTION_LABEL[item.type] = item.label; });
-    const STEP_LABELS = {
-      copy: 'کپی متن در کلیپ‌بورد', open: 'باز کردن لینک یا اپلیکیشن', call: 'باز کردن شماره‌گیر',
-      sms: 'باز کردن پیامک آماده', whatsapp: 'باز کردن واتساپ', telegram: 'باز کردن تلگرام', timer: 'شروع تایمر',
-      webhook: 'ارسال درخواست وب‌هوک', share: 'اشتراک‌گذاری', speak: 'خواندن متن با صدا', location: 'گرفتن موقعیت مکانی'
-    };
-    const ACTION_ICON = {
-      copy: 'copy', open: 'external', call: 'phone', sms: 'chat', whatsapp: 'chat', telegram: 'telegram', timer: 'timer',
-      webhook: 'webhook', share: 'share', speak: 'speaker', location: 'pin'
-    };
+  }
 
-    const ICONS = {
-      bolt: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2Z"/>',
-      timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6M12 2v3"/>',
-      webhook: '<circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="8" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M8 6.8c3-.6 6-.2 8.5 1.2M7 8c1 3.5 2.5 6.5 5 8M16.5 10c-.8 2.7-2 5-4 6.5"/>',
-      shield: '<path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/>',
-      book: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v16H6.5A2.5 2.5 0 0 0 4 21V5.5Z"/><path d="M4 19a2.5 2.5 0 0 1 2.5-2.5H20"/>',
-      card: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/>',
-      chat: '<path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-5 4v-4a2 2 0 0 1-2-2V7Z"/>',
-      telegram: '<path d="m21 3-6.8 18-3.6-7.6L3 9.8 21 3Z"/><path d="M21 3 10.6 13.4"/>',
-      share: '<circle cx="6" cy="12" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="18" cy="18" r="2.2"/><path d="m8 11 8-4M8 13l8 4"/>',
-      speaker: '<path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
-      globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3c-2.5 2.5-2.5 15 0 18"/>',
-      phone: '<path d="M5 4h4l2 5-2.5 1.5a13 13 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
-      link: '<path d="M10 13a5 5 0 0 0 7 0l2-2a5 5 0 0 0-7-7l-1 1M14 11a5 5 0 0 0-7 0l-2 2a5 5 0 0 0 7 7l1-1"/>',
-      star: '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3Z"/>',
-      sliders: '<path d="M4 7h8M16 7h4M4 17h2M10 17h10"/><circle cx="14" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
-      plus: '<path d="M12 5v14M5 12h14"/>',
-      close: '<path d="m6 6 12 12M18 6 6 18"/>',
-      check: '<path d="m5 12 4.5 4.5L19 7"/>',
-      play: '<path d="M8 5.5v13l11-6.5-11-6.5Z" fill="currentColor" stroke="none"/>',
-      pause: '<path d="M8 5v14M16 5v14"/>',
-      reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/>',
-      trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
-      edit: '<path d="M4 20h4l11-11-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
-      chevronLeft: '<path d="m15 6-6 6 6 6"/>',
-      chevronRight: '<path d="m9 6 6 6-6 6"/>',
-      chevronUp: '<path d="m6 15 6-6 6 6"/>',
-      chevronDown: '<path d="m6 9 6 6 6-6"/>',
-      arrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
-      external: '<path d="M14 4h6v6M20 4l-9 9M10 5H6a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/>',
-      grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
-      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
-      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
-      moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 7 7 0 1 0 20 14.5Z"/>',
-      sparkles: '<path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3Z"/><path d="m19 15 .8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2Z"/>',
-      qr: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h2v2h-2zM18 14h3M14 19h2M19 19h2v2M19 16v1"/>',
-      download: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
-      duplicate: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>',
-      copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>',
-      pin: '<path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/>',
-      clipboard: '<rect x="5" y="4" width="14" height="17" rx="3"/><path d="M9 4.5V3h6v1.5M9 11h6M9 15h4"/>',
-      clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-      calendar: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-      repeat: '<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8M20 4v4h-4M20 12a8 8 0 0 1-13.7 5.7L4 16M4 20v-4h4"/>',
-      smartphone: '<rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M11 18.5h2"/>'
-    };
-    const ICON_PICKER = ['bolt', 'timer', 'webhook', 'shield', 'book', 'card', 'chat', 'telegram', 'share', 'speaker', 'globe', 'phone', 'star', 'search', 'clipboard', 'pin', 'sparkles', 'clock', 'calendar', 'qr'];
-    const ICON_LABELS = {
-      bolt: 'برق', timer: 'تایمر', webhook: 'وب‌هوک', shield: 'سپر', book: 'کتاب', card: 'کارت',
-      chat: 'گفتگو', telegram: 'تلگرام', share: 'اشتراک', speaker: 'بلندگو', globe: 'وب', phone: 'تلفن', star: 'ستاره',
-      search: 'جستجو', clipboard: 'کلیپ‌بورد', pin: 'مکان', sparkles: 'جرقه', clock: 'ساعت', calendar: 'تقویم', qr: 'QR'
-    };
-    const EMOJI_PICKER = ['⚡', '⏱️', '📚', '💳', '💬', '🚀', '📍', '🎯', '✨', '🔔', '📝', '🧘'];
+  const GALLERY = [
+    { gid: 'g_evening', cat: 'home', icon: 'moon', tint: 'violet', name: mkName('آرامش شب', 'Evening Wind-down'),
+      desc: { fa: 'موبایل را برای خواب آماده کن: مزاحم نشوید، روشنایی کم، موسیقی آرام و آلارم صبح.', en: 'Get your phone ready for sleep: DND, dim light, calm music and a morning alarm.' },
+      actions: [ mk('dnd', { mode: 'sleep', state: 'on' }), mk('brightness', { level: '20' }), mk('play', { text: { fa: 'موسیقی آرام', en: 'Sleep Ambient' }, device: 'bedroom' }), mk('alarm', { time: '06:30' }) ] },
+    { gid: 'g_morning', cat: 'essentials', icon: 'sunrise', tint: 'sky', name: mkName('شروع صبح', 'Morning Kickstart'),
+      desc: { fa: 'خواب را خاموش کن، صفحه را روشن کن و یک صبح‌بخیر بشنو.', en: 'Turn off Sleep focus, light up the screen and hear a good morning.' },
+      actions: [ mk('dnd', { mode: 'sleep', state: 'off' }), mk('brightness', { level: '100' }), mk('speak', { text: { fa: 'صبح بخیر! روز خوبی داشته باشی', en: 'Good morning! Have a great day' } }) ] },
+    { gid: 'g_deepwork', cat: 'focus', icon: 'play', tint: 'violet', name: mkName('تمرکز عمیق', 'Deep Work'),
+      desc: { fa: 'یک جلسهٔ ۵۰ دقیقه‌ای بی‌مزاحمت با اعلان شروع و پایان.', en: 'A distraction-free 50-minute session with a start notification.' },
+      actions: [ mk('dnd', { mode: 'work', state: 'on' }), mk('timer', { duration: '50' }), mk('notify', { text: { fa: 'جلسهٔ تمرکز شروع شد', en: 'Focus session started' } }) ] },
+    { gid: 'g_reading', cat: 'home', icon: 'flashlight', tint: 'steel', name: mkName('چراغ مطالعه', 'Reading Light'),
+      desc: { fa: 'چراغ‌قوه روشن، نور کم و یک تایمر ۱۵ دقیقه‌ای برای مطالعه.', en: 'Flashlight on, soft brightness and a 15-minute reading timer.' },
+      actions: [ mk('flashlight', { state: 'on' }), mk('brightness', { level: '20' }), mk('timer', { duration: '15' }) ] },
+    { gid: 'g_shareloc', cat: 'essentials', icon: 'pin', tint: 'sky', name: mkName('ارسال موقعیت', 'Share Location'),
+      desc: { fa: 'لینک موقعیت را کپی کن و در تلگرام برای رفیقت بفرست.', en: 'Copy your location link and send it on Telegram.' },
+      actions: [ mk('copy', { text: { fa: 'https://maps.app.goo.gl/tapcard', en: 'https://maps.app.goo.gl/tapcard' } }), mk('message', { text: { fa: 'دارم می‌رسم', en: 'On my way' }, app: 'telegram' }) ] },
+    { gid: 'g_meeting', cat: 'essentials', icon: 'bell', tint: 'violet', name: mkName('یادآور جلسه', 'Meeting Reminder'),
+      desc: { fa: 'پنج دقیقه صبر کن، بعد اعلان و اعلام صوتی جلسه.', en: 'Wait five minutes, then a notification and a spoken reminder.' },
+      actions: [ mk('wait', { duration: '5' }), mk('notify', { text: { fa: 'جلسه تا چند دقیقهٔ دیگر شروع می‌شود', en: 'Your meeting starts in a few minutes' } }), mk('speak', { text: { fa: 'وقت جلسه‌ست', en: "It's meeting time" } }) ] },
+    { gid: 'g_sleeptimer', cat: 'home', icon: 'clock', tint: 'violet', name: mkName('تایمر خواب', 'Sleep Timer'),
+      desc: { fa: 'تایمر ۳۰ دقیقه، صدای کم و حالت خواب.', en: 'A 30-minute timer, low volume and Sleep focus.' },
+      actions: [ mk('timer', { duration: '30' }), mk('volume', { level: '20' }), mk('dnd', { mode: 'sleep', state: 'on' }) ] },
+    { gid: 'g_quickcopy', cat: 'essentials', icon: 'copy', tint: 'steel', name: mkName('کپی سریع', 'Quick Copy'),
+      desc: { fa: 'یک متن پرتکرار را کپی کن و اعلانش را ببین.', en: 'Copy a text you reuse and get a confirmation.' },
+      actions: [ mk('copy', { text: { fa: 'کد تخفیف: TAPCARD', en: 'Promo code: TAPCARD' } }), mk('notify', { text: { fa: 'در کلیپ‌بورد کپی شد', en: 'Copied to clipboard' } }) ] }
+  ];
+  const GALLERY_CATS = ['essentials', 'focus', 'home'];
 
-    const BUILTINS = [
-      {
-        id: 'focus', title: 'حالت تمرکز', subtitle: '۲۵ دقیقه بی‌مزاحمت', icon: 'bolt', size: '2x2', theme: 'ink', category: 'focus',
-        actions: [{ type: 'timer', minutes: 25, label: 'حالت تمرکز' }]
-      },
-      {
-        id: 'webhook', title: 'وب‌هوک هوشمند', subtitle: 'تست اتصال API', icon: 'webhook', size: '2x1', theme: 'coral', category: 'smart',
-        actions: [{ type: 'webhook', url: 'https://httpbin.org/post', method: 'POST', body: '{"source":"TapCard","message":"سلام از تَپ‌کارت"}', headers: '', noCors: false }]
-      },
-      {
-        id: 'sos', title: 'کمک سریع', subtitle: 'موقعیت + پیامک', icon: 'shield', size: '2x1', theme: 'mint', category: 'comms',
-        actions: [
-          { type: 'location' },
-          { type: 'sms', phone: '', text: 'سلام، به کمک نیاز دارم. موقعیتم: {{location}}' }
-        ]
-      },
-      {
-        id: 'study', title: 'مطالعه شبانه', subtitle: '۲۰ دقیقه تمرکز', icon: 'book', size: '1x1', theme: 'sky', category: 'focus',
-        actions: [
-          { type: 'timer', minutes: 20, label: 'مطالعه شبانه' },
-          { type: 'speak', text: 'وقت مطالعه است. گوشی را کنار بگذار و شروع کن.' }
-        ]
-      },
-      {
-        id: 'card', title: 'کپی شماره کارت', subtitle: 'برای کپی، ویرایش کن', icon: 'card', size: '1x1', theme: 'sun', category: 'daily',
-        actions: [{ type: 'copy', text: '', requiredEdit: true }]
-      },
-      {
-        id: 'whatsapp', title: 'واتساپ سریع', subtitle: 'پیام بدون مخاطب', icon: 'chat', size: '1x1', theme: 'lime', category: 'comms',
-        actions: [{ type: 'whatsapp', phone: '', text: 'سلام 👋' }]
-      },
-      {
-        id: 'telegram', title: 'تلگرام سریع', subtitle: 'پیام بدون مخاطب', icon: 'telegram', size: '1x1', theme: 'sky', category: 'comms',
-        actions: [{ type: 'telegram', username: '', text: 'سلام 👋' }]
-      },
-      {
-        id: 'share', title: 'اشتراک‌گذاری سریع', subtitle: 'متن آماده', icon: 'share', size: '1x1', theme: 'lilac', category: 'comms',
-        actions: [{ type: 'share', text: 'سلام! این یک پیام آزمایشی از تَپ‌کارت است.' }]
-      },
-      {
-        id: 'rest', title: 'یک نفس عمیق', subtitle: 'پیام صوتی کوتاه', icon: 'speaker', size: '2x1', theme: 'cream', category: 'focus',
-        actions: [{ type: 'speak', text: 'یک نفس عمیق بکش. چند ثانیه به خودت وقت بده.' }]
-      }
-    ];
-    const BUILTIN_MAP = new Map(BUILTINS.map(function (item) { return [item.id, item]; }));
+  /* ------------------------------------------------------------
+     5. State + helpers
+     ------------------------------------------------------------ */
+  const KEYS = { prefs: 'tapcard.v3.prefs', shortcuts: 'tapcard.v3.shortcuts' };
+  const state = { lang: 'fa', theme: 'dark', tab: 'library', view: 'tabs', query: '', galleryTick: 0 };
+  const social = { session: null, friends: [], suggestions: [], shared: [] };
+  let shortcuts = [];
+  let pendingFriendCode = null;
 
-    const GALLERY = [
-      { gid: 'g_card', category: 'daily', title: 'کپی شماره کارت', subtitle: 'آماده برای کارت‌به‌کارت', icon: 'card', size: '2x1', theme: 'sun',
-        actions: [{ type: 'copy', text: '6037-9975-1234-5678' }] },
-      { gid: 'g_address', category: 'daily', title: 'کپی آدرس', subtitle: 'آدرس را یک‌لمسی کپی کن', icon: 'pin', size: '1x1', theme: 'sky',
-        actions: [{ type: 'copy', text: 'تهران، خیابان نمونه، پلاک ۱۲، واحد ۳' }] },
-      { gid: 'g_arrived', category: 'daily', title: 'پیام «رسیدم»', subtitle: 'واتساپ آماده برای خانواده', icon: 'chat', size: '2x1', theme: 'lime',
-        actions: [{ type: 'whatsapp', phone: '', text: 'رسیدم، همه‌چیز خوبه ✅' }] },
-      { gid: 'g_note', category: 'daily', title: 'یادداشت سریع', subtitle: 'با تاریخ و ورودی هنگام اجرا', icon: 'edit', size: '2x1', theme: 'indigo',
-        runtimeInput: { enabled: true, label: 'متن یادداشت را بنویس', placeholder: 'خرید نان' },
-        actions: [{ type: 'copy', text: 'یادداشت {date}: {{input}}' }] },
-      { gid: 'g_mom', category: 'comms', title: 'پیام به مامان', subtitle: 'واتساپ با متن آماده', icon: 'chat', size: '2x1', theme: 'coral',
-        actions: [{ type: 'whatsapp', phone: '+989120000000', text: 'سلام مامان جان، خوبی؟ ❤️' }] },
-      { gid: 'g_tg', category: 'comms', title: 'پیام تلگرام', subtitle: 'تلگرام با متن آماده', icon: 'telegram', size: '2x1', theme: 'sky',
-        actions: [{ type: 'telegram', username: '', text: 'سلام! 👋' }] },
-      { gid: 'g_later', category: 'comms', title: 'بعداً زنگ می‌زنم', subtitle: 'پیامک آماده', icon: 'phone', size: '2x1', theme: 'sky',
-        actions: [{ type: 'sms', phone: '', text: 'الان جلسه‌ام، بعداً زنگ می‌زنم 🙏' }] },
-      { gid: 'g_support', category: 'comms', title: 'تماس پشتیبانی', subtitle: 'شماره‌گیر سریع', icon: 'phone', size: '1x1', theme: 'coral',
-        actions: [{ type: 'call', phone: '+982166500000' }] },
-      { gid: 'g_here', category: 'comms', title: 'اشتراک موقعیت', subtitle: 'موقعیت + پیام آماده', icon: 'pin', size: '2x1', theme: 'mint',
-        actions: [{ type: 'location' }, { type: 'share', text: 'من اینجا هستم: {{location}}' }] },
-      { gid: 'g_break', category: 'focus', title: 'استراحت ۵ دقیقه‌ای', subtitle: 'تایمر کوتاه', icon: 'timer', size: '1x1', theme: 'sky',
-        actions: [{ type: 'timer', minutes: 5, label: 'استراحت کوتاه' }] },
-      { gid: 'g_deep', category: 'focus', title: 'تمرکز عمیق ۴۵', subtitle: 'تایمر + اعلان صوتی', icon: 'bolt', size: '2x1', theme: 'ink',
-        actions: [{ type: 'timer', minutes: 45, label: 'تمرکز عمیق' }, { type: 'speak', text: 'وقت استراحته، چند لحظه به چشم‌هات استراحت بده.' }] },
-      { gid: 'g_pomo', category: 'focus', title: 'پومودورو ۲۵', subtitle: 'یک بازهٔ کامل تمرکز', icon: 'timer', size: '2x1', theme: 'lilac',
-        actions: [{ type: 'timer', minutes: 25, label: 'پومودورو' }, { type: 'speak', text: 'شروع تمرکز! گوشی را کنار بگذار.' }] },
-      { gid: 'g_breathe', category: 'focus', title: 'یک دقیقه تنفس', subtitle: 'تایمر + صدای آرام', icon: 'speaker', size: '2x1', theme: 'mint',
-        actions: [{ type: 'timer', minutes: 1, label: 'تنفس' }, { type: 'speak', text: 'چشم‌ها را ببند، نفس عمیق بکش و رها کن.' }] },
-      { gid: 'g_time', category: 'smart', title: 'الان ساعت چنده؟', subtitle: 'کپی ساعت با متغیر هوشمند', icon: 'clock', size: '1x1', theme: 'indigo',
-        actions: [{ type: 'copy', text: 'الان ساعت {time} است ⏰' }] },
-      { gid: 'g_hook', category: 'smart', title: 'وب‌هوک با ورودی', subtitle: 'POST همراه متغیرها', icon: 'webhook', size: '2x1', theme: 'coral',
-        runtimeInput: { enabled: true, label: 'پیام برای وب‌هوک', placeholder: 'سلام از تَپ‌کارت' },
-        actions: [{ type: 'webhook', url: 'https://httpbin.org/post', method: 'POST', body: '{"at":"{date} {time}","text":"{{input}}","title":"{{title}}"}', headers: '', noCors: false }] },
-      { gid: 'g_read', category: 'smart', title: 'بلند بخوان', subtitle: 'ورودی را با صدا بخوان', icon: 'speaker', size: '2x1', theme: 'cream',
-        runtimeInput: { enabled: true, label: 'متن برای خواندن', placeholder: 'امروز یک روز خوب است' },
-        actions: [{ type: 'speak', text: '{{input}}' }] },
-      { gid: 'g_qrme', category: 'smart', title: 'کپی متن من', subtitle: 'با ورودی سریع', icon: 'clipboard', size: '1x1', theme: 'lime',
-        runtimeInput: { enabled: true, label: 'چه چیزی کپی شود؟', placeholder: 'ایمیل من: me@example.com' },
-        actions: [{ type: 'copy', text: '{{input}}' }] }
-    ];
-    const GALLERY_MAP = new Map(GALLERY.map(function (g) { return [g.gid, g]; }));
+  function uid(p) { return p + '_' + Math.random().toString(36).slice(2, 9); }
+  function faNum(n) { return String(n).replace(/[0-9]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]); }
+  function nd(s) { return state.lang === 'fa' ? faNum(s) : String(s); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+  function L(o) { if (o == null) return ''; if (typeof o !== 'object') return String(o); return o[state.lang] != null ? o[state.lang] : (o.fa != null ? o.fa : ''); }
+  function t(key, vars) {
+    let s = (STR[state.lang] && STR[state.lang][key]);
+    if (s == null) s = STR.en[key] != null ? STR.en[key] : key;
+    if (state.lang === 'fa') s = faNum(s);
+    if (vars) Object.keys(vars).forEach((k) => { s = s.split('{' + k + '}').join(String(vars[k])); });
+    return s;
+  }
+  function pv(v) { return v && typeof v === 'object' ? (v[state.lang] != null ? v[state.lang] : v.fa) : (v == null ? '' : String(v)); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 
-    const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
-    const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-    function toFa(value) {
-      return String(value).replace(/[0-9]/g, function (d) { return FA_DIGITS[Number(d)]; });
-    }
-    function normalizeDigits(value) {
-      return String(value === null || value === undefined ? '' : value)
-        .replace(/[۰-۹]/g, function (d) { return String(FA_DIGITS.indexOf(d)); })
-        .replace(/[٠-٩]/g, function (d) { return String(AR_DIGITS.indexOf(d)); });
-    }
-    const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-    function esc(value) {
-      return String(value === null || value === undefined ? '' : value).replace(/[&<>"']/g, function (ch) { return ESC_MAP[ch]; });
-    }
-    function clampNumber(value, min, max, fallback) {
-      const n = Number(normalizeDigits(value));
-      if (!Number.isFinite(n)) return fallback;
-      return Math.min(max, Math.max(min, n));
-    }
-    function formatTime(totalSeconds) {
-      const s = Math.max(0, Math.ceil(Number(totalSeconds) || 0));
-      const m = Math.floor(s / 60);
-      const sec = s % 60;
-      return toFa(String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0'));
-    }
-    function icon(name, cls, opts) {
-      const key = ICONS[name] ? name : 'bolt';
-      const body = ICONS[key];
-      const duo = !!(opts && opts.duo);
-      const clsName = ['ico', 'ico-' + key, cls || ''].filter(Boolean).join(' ');
-      const duoTone = duo ? '<g class="ico-duo" fill="currentColor" stroke="none">' + body + '</g>' : '';
-      return '<svg class="' + clsName + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-        duoTone + '<g class="ico-line">' + body + '</g></svg>';
-    }
-    function iconMarkup(value) {
-      const key = String(value || 'bolt');
-      if (ICONS[key]) return icon(key, '', { duo: true });
-      return '<span class="tile-emoji" aria-hidden="true">' + esc(key || '⚡') + '</span>';
-    }
-    function deepClone(value) { return JSON.parse(JSON.stringify(value)); }
-    function uid(prefix) {
-      return String(prefix || 'c_') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    }
-    function dateKey(d) {
-      const x = d || new Date();
-      return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
-    }
-    function currentTimeText() {
-      const d = new Date();
-      return toFa(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'));
-    }
-    function currentDateText() {
-      try {
-        return new Intl.DateTimeFormat('fa-IR-u-ca-persian', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-      } catch (e) { return dateKey(new Date()); }
-    }
-    function faFullDate() {
-      try {
-        return new Intl.DateTimeFormat('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-      } catch (e) { return ''; }
-    }
-    function timeAgo(ts) {
-      const diff = Math.max(0, Date.now() - Number(ts || 0));
-      const min = Math.floor(diff / 60000);
-      if (min < 1) return 'همین حالا';
-      if (min < 60) return toFa(min) + ' دقیقه پیش';
-      const hr = Math.floor(min / 60);
-      if (hr < 24) return toFa(hr) + ' ساعت پیش';
-      return toFa(Math.floor(hr / 24)) + ' روز پیش';
-    }
+  function fmtTime(hhmm) {
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(hhmm || '07:00'));
+    const h = m ? Math.min(23, +m[1]) : 7;
+    const mm = m ? m[2] : '00';
+    if (state.lang === 'fa') return faNum(h) + ':' + faNum(mm);
+    const h12 = h % 12 === 0 ? 12 : h % 12;
+    return h12 + ':' + mm + (h < 12 ? ' AM' : ' PM');
+  }
 
-    /* ----------------------------- Storage ----------------------------- */
-    const mem = new Map();
-    let storageWarned = false;
-    function storageWarn() {
-      if (storageWarned) return;
-      storageWarned = true;
-      setTimeout(function () {
-        showToast('ذخیره‌سازی دائمی در این حالت در دسترس نیست؛ تغییرات تا بستن صفحه می‌ماند.', 'error');
-      }, 30);
-    }
-    function readRaw(key) {
-      try {
-        const v = localStorage.getItem(key);
-        if (v !== null) return v;
-        return mem.has(key) ? mem.get(key) : null;
-      } catch (e) {
-        storageWarn();
-        return mem.has(key) ? mem.get(key) : null;
-      }
-    }
-    function writeRaw(key, value) {
-      const text = String(value);
-      mem.set(key, text);
-      try { localStorage.setItem(key, text); } catch (e) { storageWarn(); }
-    }
-    function removeRaw(key) {
-      mem.delete(key);
-      try { localStorage.removeItem(key); } catch (e) { storageWarn(); }
-    }
-    function readJSON(key, fallback) {
-      const raw = readRaw(key);
-      if (raw === null || raw === undefined) return fallback;
-      try { return JSON.parse(raw); } catch (e) { return fallback; }
-    }
-    function writeJSON(key, value) { writeRaw(key, JSON.stringify(value)); }
-    function readSession(key) {
-      try { return sessionStorage.getItem(key); } catch (e) { return null; }
-    }
-    function writeSession(key, value) {
-      try { sessionStorage.setItem(key, value); } catch (e) { /* memory state still works */ }
-    }
-    function removeSession(key) {
-      try { sessionStorage.removeItem(key); } catch (e) { /* ignore */ }
-    }
+  function loadPrefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem(KEYS.prefs) || '{}');
+      if (p.lang === 'fa' || p.lang === 'en') state.lang = p.lang;
+      if (p.theme === 'dark' || p.theme === 'light') state.theme = p.theme;
+    } catch (e) { /* noop */ }
+  }
+  function savePrefs() {
+    try { localStorage.setItem(KEYS.prefs, JSON.stringify({ lang: state.lang, theme: state.theme })); } catch (e) { /* noop */ }
+  }
+  function loadShortcuts() {
+    try {
+      const raw = localStorage.getItem(KEYS.shortcuts);
+      if (raw) { const arr = JSON.parse(raw); if (Array.isArray(arr) && arr.length) { shortcuts = arr; return; } }
+    } catch (e) { /* noop */ }
+    shortcuts = seedShortcuts();
+    saveShortcuts();
+  }
+  function saveShortcuts() {
+    try { localStorage.setItem(KEYS.shortcuts, JSON.stringify(shortcuts)); } catch (e) { /* noop */ }
+  }
+  function getShortcut(id) { return shortcuts.find((s) => s.id === id) || null; }
 
-    /* ---------------------------- Prefs & stats -------------------------- */
-    function loadPrefs() {
-      const raw = readJSON(K_PREFS, null);
-      const out = Object.assign({}, DEFAULT_PREFS);
-      if (raw && typeof raw === 'object') {
-        if (raw.theme === 'pastel' || raw.theme === 'obsidian') out.theme = raw.theme;
-        out.installBannerDismissed = !!raw.installBannerDismissed;
-      }
-      return out;
+  /* ---- action helpers ---- */
+  function slotSpec(action, slot) {
+    const spec = ACTIONS[action.type];
+    if (!spec) return null;
+    const parts = spec.tpl[state.lang] || spec.tpl.en;
+    for (let i = 0; i < parts.length; i++) {
+      if (typeof parts[i] === 'object' && parts[i].slot === slot) return parts[i];
     }
-    function savePrefs() {
-      writeJSON(K_PREFS, prefs);
+    return null;
+  }
+  function truncate(s, n) { s = String(s); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
+  function slotDisplay(spec, rawValue) {
+    const v = pv(rawValue);
+    if (spec.kind === 'choice') {
+      const opt = (spec.options || []).find((o) => o.v === v) || (spec.options || [])[0];
+      return opt ? (opt[state.lang] != null ? opt[state.lang] : opt.fa) : '';
     }
-    function loadStats() {
-      const raw = readJSON(K_STATS, null);
-      const out = { total: 0, days: {}, perId: {}, recent: [] };
-      if (raw && typeof raw === 'object') {
-        out.total = Math.max(0, Number(raw.total) || 0);
-        if (raw.days && typeof raw.days === 'object') {
-          Object.keys(raw.days).forEach(function (k) {
-            const n = Number(raw.days[k]);
-            if (Number.isFinite(n) && n > 0) out.days[k] = n;
-          });
-        }
-        if (raw.perId && typeof raw.perId === 'object') {
-          Object.keys(raw.perId).forEach(function (k) {
-            const p = raw.perId[k];
-            if (p && typeof p === 'object') out.perId[k] = { count: Math.max(0, Number(p.count) || 0), last: Number(p.last) || 0, title: String(p.title || '') };
-          });
-        }
-        if (Array.isArray(raw.recent)) {
-          out.recent = raw.recent.filter(function (r) { return r && typeof r === 'object' && r.id; }).slice(0, 6);
-        }
-      }
-      return out;
-    }
-    function recordRun(item, ok) {
-      if (!item || !item.id) return;
-      const today = dateKey(new Date());
-      stats.total = (Number(stats.total) || 0) + 1;
-      stats.days = stats.days || {};
-      stats.days[today] = (Number(stats.days[today]) || 0) + 1;
-      const cutoff = new Date(Date.now() - 30 * 86400000);
-      Object.keys(stats.days).forEach(function (k) {
-        if (k < dateKey(cutoff)) delete stats.days[k];
-      });
-      stats.perId = stats.perId || {};
-      const prev = stats.perId[item.id] || { count: 0, last: 0, title: item.title };
-      stats.perId[item.id] = { count: (Number(prev.count) || 0) + 1, last: Date.now(), title: item.title };
-      stats.recent = (stats.recent || []).filter(function (r) { return r.id !== item.id; });
-      stats.recent.unshift({ id: item.id, title: item.title, icon: item.icon, theme: item.theme, ts: Date.now(), ok: !!ok });
-      stats.recent = stats.recent.slice(0, 5);
-      writeJSON(K_STATS, stats);
-    }
+    if (spec.kind === 'time') return fmtTime(v);
+    if (spec.kind === 'number') return nd(v);
+    return v ? truncate(v, 24) : t('textEmpty');
+  }
+  function plainSentence(action) {
+    const spec = ACTIONS[action.type];
+    if (!spec) return '';
+    const parts = spec.tpl[state.lang] || spec.tpl.en;
+    return parts.map((p) => (typeof p === 'string' ? p : slotDisplay(p, (action.params || {})[p.slot]))).join('');
+  }
+  function sentenceHTML(action) {
+    const spec = ACTIONS[action.type];
+    if (!spec) return esc(action.type);
+    const parts = spec.tpl[state.lang] || spec.tpl.en;
+    return parts.map((p) => {
+      if (typeof p === 'string') return esc(p);
+      const disp = slotDisplay(p, (action.params || {})[p.slot]);
+      return '<button type="button" class="pill tone-' + (p.tone || 'blue') + '" data-pill="' + esc(p.slot) + '" aria-label="' + esc(t('chooseValue', { label: p.label })) + '">' + esc(disp) + '</button>';
+    }).join('');
+  }
+  function defaultParams(type) {
+    const spec = ACTIONS[type];
+    const out = {};
+    const parts = spec.tpl.en;
+    parts.forEach((p) => {
+      if (typeof p !== 'object') return;
+      const d = spec.def ? spec.def[p.slot] : undefined;
+      if (p.kind === 'choice') out[p.slot] = d != null ? d : p.options[0].v;
+      else if (p.kind === 'time') out[p.slot] = d != null ? d : '07:00';
+      else if (p.kind === 'number') out[p.slot] = d != null ? d : '1';
+      else out[p.slot] = d != null ? d : '';
+    });
+    return out;
+  }
+  function badgeHTML(glyph, tint, size) {
+    return '<span class="badge' + (size ? ' ' + size : '') + ' tint-' + (tint || 'sky') + '">' + icon(glyph) + '</span>';
+  }
 
-    /* --------------------------- Shortcut data -------------------------- */
-    function defaultAction(type) {
-      switch (type) {
-        case 'copy': return { type: 'copy', text: '' };
-        case 'open': return { type: 'open', url: '' };
-        case 'call': return { type: 'call', phone: '' };
-        case 'sms': return { type: 'sms', phone: '', text: '' };
-        case 'whatsapp': return { type: 'whatsapp', phone: '', text: '' };
-        case 'telegram': return { type: 'telegram', username: '', text: '' };
-        case 'timer': return { type: 'timer', minutes: 25, label: '' };
-        case 'webhook': return { type: 'webhook', url: '', method: 'POST', body: '{"message":"سلام از تَپ‌کارت"}', headers: '', noCors: false };
-        case 'share': return { type: 'share', text: '' };
-        case 'speak': return { type: 'speak', text: '' };
-        case 'location': return { type: 'location' };
-        default: return { type: 'copy', text: '' };
-      }
-    }
-    function cleanAction(raw) {
-      if (!raw || typeof raw !== 'object' || !ACTION_LABEL[raw.type]) return null;
-      const a = defaultAction(raw.type);
-      if (raw.type === 'copy' || raw.type === 'share' || raw.type === 'speak') {
-        a.text = String(raw.text === null || raw.text === undefined ? '' : raw.text);
-        if (raw.type === 'copy' && raw.requiredEdit) a.requiredEdit = true;
-      }
-      if (raw.type === 'open') a.url = String(raw.url || '');
-      if (raw.type === 'call') a.phone = String(raw.phone || '');
-      if (raw.type === 'sms' || raw.type === 'whatsapp') {
-        a.phone = String(raw.phone || '');
-        a.text = String(raw.text === null || raw.text === undefined ? '' : raw.text);
-      }
-      if (raw.type === 'telegram') {
-        a.username = String(raw.username || '');
-        a.text = String(raw.text === null || raw.text === undefined ? '' : raw.text);
-      }
-      if (raw.type === 'timer') {
-        a.minutes = Math.round(clampNumber(raw.minutes === undefined ? 25 : raw.minutes, 1, 180, 25));
-        a.label = String(raw.label || '');
-      }
-      if (raw.type === 'webhook') {
-        a.url = String(raw.url || '');
-        a.method = ['GET', 'POST', 'PUT', 'PATCH'].indexOf(raw.method) >= 0 ? raw.method : 'POST';
-        a.body = typeof raw.body === 'string' ? raw.body : (raw.body ? JSON.stringify(raw.body) : '');
-        a.headers = typeof raw.headers === 'string' ? raw.headers : (raw.headers ? JSON.stringify(raw.headers) : '');
-        a.noCors = !!raw.noCors;
-      }
-      return a;
-    }
-    function cleanItem(raw, id) {
-      if (!raw || typeof raw !== 'object') return null;
-      const title = String(raw.title || '').trim().slice(0, 32);
-      if (!title) return null;
-      const actions = Array.isArray(raw.actions) ? raw.actions.slice(0, 12).map(cleanAction).filter(Boolean) : [];
-      if (!actions.length) return null;
-      const rt = raw.runtimeInput && typeof raw.runtimeInput === 'object' ? raw.runtimeInput : null;
-      return {
-        id: id,
-        title: title,
-        subtitle: String(raw.subtitle || '').trim().slice(0, 44),
-        icon: String(raw.icon || 'bolt').slice(0, 12),
-        size: SIZES.indexOf(raw.size) >= 0 ? raw.size : '1x1',
-        theme: THEMES.indexOf(raw.theme) >= 0 ? raw.theme : 'indigo',
-        category: raw.category && CATEGORY_MAP[raw.category] ? raw.category : '',
-        runtimeInput: rt ? {
-          enabled: !!rt.enabled,
-          label: String(rt.label || '').trim().slice(0, 40),
-          placeholder: String(rt.placeholder || '').trim().slice(0, 60)
-        } : null,
-        galleryId: String(raw.galleryId || '').slice(0, 40),
-        actions: actions
-      };
-    }
-    function loadItems() {
-      const rawOrder = readJSON(K_ORDER, null);
-      const order = Array.isArray(rawOrder) ? rawOrder : [];
-      const rawIndex = readJSON(K_INDEX, null);
-      const index = Array.isArray(rawIndex) ? rawIndex.filter(function (id) { return typeof id === 'string' && !BUILTIN_MAP.has(id); }) : [];
-      const ids = [];
-      const seen = new Set();
-      function push(id) {
-        if (typeof id !== 'string' || seen.has(id)) return;
-        if (!BUILTIN_MAP.has(id) && index.indexOf(id) < 0) return;
-        seen.add(id);
-        ids.push(id);
-      }
-      order.forEach(push);
-      BUILTINS.forEach(function (b) { push(b.id); });
-      index.forEach(push);
-      const out = [];
-      ids.forEach(function (id) {
-        if (readRaw(K_DELETED(id)) === '1') return;
-        let item = null;
-        const raw = readRaw(K_ITEM(id));
-        if (raw) {
-          try { item = cleanItem(JSON.parse(raw), id); } catch (e) { item = null; }
-        }
-        if (!item && BUILTIN_MAP.has(id)) item = deepClone(BUILTIN_MAP.get(id));
-        if (!item) return;
-        item.id = id;
-        item.enabled = readRaw(K_ENABLED(id)) !== '0';
-        item.isBuiltin = BUILTIN_MAP.has(id);
-        out.push(item);
-      });
-      return out;
-    }
-
-    // DOM references (the script sits at the end of the body).
-    function $(id) { return document.getElementById(id); }
-    const grid = $('bentoGrid');
-    const statusLine = $('statusLine');
-    const arrangeBtn = $('arrangeBtn');
-    const arrangeBar = $('arrangeBar');
-    const resetAllBtn = $('resetAllBtn');
-    const installBtn = $('installBtn');
-    const importBtn = $('importBtn');
-    const themeBtn = $('themeBtn');
-    const metaTheme = $('metaTheme');
-    const searchInput = $('searchInput');
-    const searchClear = $('searchClear');
-    const filterRow = $('filterRow');
-    const openGalleryBtn = $('openGalleryBtn');
-    const heroCreateBtn = $('heroCreateBtn');
-    const installBanner = $('installBanner');
-    const installBannerBtn = $('installBannerBtn');
-    const installBannerClose = $('installBannerClose');
-    const dashboard = $('dashboard');
-    const dashDate = $('dashDate');
-    const dashRing = $('dashRing');
-    const statToday = $('statToday');
-    const statTotal = $('statTotal');
-    const statTop = $('statTop');
-    const recentList = $('recentList');
-    const gridTitle = $('gridTitle');
-    const gridSub = $('gridSub');
-    const clearFilterBtn = $('clearFilterBtn');
-    const runPanel = $('runPanel');
-    const runClose = $('runClose');
-    const runEyebrow = $('runEyebrow');
-    const runTitle = $('runTitle');
-    const runSteps = $('runSteps');
-    const runExtra = $('runExtra');
-    const hudRing = $('hudRing');
-    const hudOrb = $('hudOrb');
-    const hudOrbText = $('hudOrbText');
-    const hudProgressBar = $('hudProgressBar');
-    const hudOutput = $('hudOutput');
-    const runOutputText = $('runOutputText');
-    const runCopyBtn = $('runCopyBtn');
-    const hudActions = $('hudActions');
-    const runAgainAction = $('runAgainAction');
-    const runShareAction = $('runShareAction');
-    const runCopyAction = $('runCopyAction');
-    const timerDock = $('timerDock');
-    const dockLabel = $('dockLabel');
-    const dockTime = $('dockTime');
-    const dockToggle = $('dockToggle');
-    const dockStop = $('dockStop');
-    const toastRegion = $('toastRegion');
-    const sheetBackdrop = $('sheetBackdrop');
-    const builderSheet = $('builderSheet');
-    const manageSheet = $('manageSheet');
-    const importSheet = $('importSheet');
-    const importBody = $('importBody');
-    const shareSheet = $('shareSheet');
-    const shareBody = $('shareBody');
-    const gallerySheet = $('gallerySheet');
-    const galleryTabs = $('galleryTabs');
-    const galleryList = $('galleryList');
-    const installSheet = $('installSheet');
-    const installBody = $('installBody');
-    const inputSheet = $('inputSheet');
-    const runtimeForm = $('runtimeForm');
-    const inputHeading = $('inputHeading');
-    const inputPrompt = $('inputPrompt');
-    const runtimeInput = $('runtimeInput');
-    const copySheet = $('copySheet');
-    const builderForm = $('builderForm');
-    const builderHeading = $('builderHeading');
-    const fTitle = $('fTitle');
-    const fSubtitle = $('fSubtitle');
-    const fEmoji = $('fEmoji');
-    const iconPicker = $('iconPicker');
-    const categoryPicker = $('categoryPicker');
-    const sizePicker = $('sizePicker');
-    const themePicker = $('themePicker');
-    const rtBox = $('runtimeBox');
-    const rtSwitch = $('rtSwitch');
-    const rtLabel = $('rtLabel');
-    const rtPlaceholder = $('rtPlaceholder');
-    const tokenBar = $('tokenBar');
-    const actionList = $('actionList');
-    const addActionBtn = $('addActionBtn');
-    const deleteShortcutBtn = $('deleteShortcutBtn');
-    const builderError = $('builderError');
-    const saveBuilderBtn = $('saveBuilderBtn');
-    const manageBody = $('manageBody');
-    const copyFallbackText = $('copyFallbackText');
-    const copySelectBtn = $('copySelectBtn');
-    const nativeLink = $('nativeLink');
-
-    let items = [];
-    let arrangeMode = false;
-    let manageId = null;
-    let manageDeleteArmed = false;
-    let activeSheet = null;
-    let lastFocused = null;
-    let activeTimer = null;
-    let tickerId = null;
-    let doneAutoTimer = null;
-    let isRunning = false;
-    let runStepEls = [];
-    let runHideTimer = null;
-    let draft = null;
-    let builderDeleteArmed = false;
-    let resetAllArmed = false;
-    let deferredInstallPrompt = null;
-    let pendingImport = null;
-    let prefs = loadPrefs();
-    let stats = loadStats();
-    let searchQuery = '';
-    let activeCategory = 'all';
-    let galleryCategory = 'all';
-    let currentShareItem = null;
-    let pendingRuntimeResolve = null;
-    let lastRunResult = '';
-    let lastRunResultLtr = false;
-    let lastRunItemId = null;
-    let lastRunSingle = false;
-    let lastFieldEl = null;
-
-    /* ------------------------------ Toasts ------------------------------ */
-    function showToast(message, tone) {
-      const el = document.createElement('div');
-      el.className = 'toast' + (tone ? ' ' + tone : '');
-      el.textContent = message;
-      toastRegion.appendChild(el);
-      while (toastRegion.children.length > 3) toastRegion.firstElementChild.remove();
-      const life = tone === 'error' ? 4600 : 2900;
-      setTimeout(function () {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(-6px)';
-        setTimeout(function () { el.remove(); }, 220);
-      }, life);
-    }
-
-    /* ------------------------------ Tiles ------------------------------- */
-    function summaryText(item) {
-      if (item.subtitle) return item.subtitle;
-      if (item.actions.length > 1) return toFa(item.actions.length) + ' اکشن پشت‌سرهم';
-      return ACTION_LABEL[item.actions[0].type] || 'اکشن';
-    }
-    function inferCategory(item) {
-      if (item && item.category && CATEGORY_MAP[item.category]) return item.category;
-      const acts = item && Array.isArray(item.actions) ? item.actions : [];
-      if (acts.some(function (a) { return a.type === 'webhook'; })) return 'smart';
-      if (acts.some(function (a) { return a.type === 'call' || a.type === 'sms' || a.type === 'whatsapp' || a.type === 'telegram' || a.type === 'share'; })) return 'comms';
-      if (acts.some(function (a) { return a.type === 'timer' || a.type === 'speak'; })) return 'focus';
-      return 'daily';
-    }
-    function categoryOf(item) {
-      return CATEGORY_MAP[inferCategory(item)] || CATEGORIES[0];
-    }
-    function catBadge(catId) {
-      const id = CATEGORY_ICON[catId] ? catId : 'daily';
-      return '<i class="cat-badge cat-' + id + '" aria-hidden="true">' + icon(CATEGORY_ICON[id]) + '</i>';
-    }
-    function catChip(item) {
-      const c = categoryOf(item);
-      return '<span class="tile-cat">' + catBadge(c.id) + '<em>' + esc(c.label) + '</em></span>';
-    }
-    function getTimerMeta(item) {
-      const action = item && item.actions ? item.actions.find(function (a) { return a.type === 'timer'; }) : null;
-      const minutes = Math.round(clampNumber(action ? action.minutes : 25, 1, 180, 25));
-      const label = String((action && action.label) || (item && item.title) || 'تایمر').trim() || 'تایمر';
-      return { minutes: minutes, label: label };
-    }
-    function buildTimerDial() {
-      let ticks = '';
-      for (let i = 0; i < 60; i++) {
-        const a = (i * 6) * Math.PI / 180;
-        const major = i % 5 === 0;
-        const r1 = major ? 76 : 81;
-        const r2 = 89;
-        const x1 = 100 + r1 * Math.sin(a), y1 = 100 - r1 * Math.cos(a);
-        const x2 = 100 + r2 * Math.sin(a), y2 = 100 - r2 * Math.cos(a);
-        ticks += '<line class="dial-tick' + (major ? ' major' : '') + '" x1="' + x1.toFixed(2) + '" y1="' + y1.toFixed(2) + '" x2="' + x2.toFixed(2) + '" y2="' + y2.toFixed(2) + '"/>';
-      }
-      return '<svg class="timer-dial" viewBox="0 0 200 200" aria-hidden="true">' +
-        '<circle class="dial-halo" cx="100" cy="100" r="98"/>' +
-        '<circle class="dial-bezel" cx="100" cy="100" r="93"/>' +
-        '<g class="dial-ticks">' + ticks + '</g>' +
-        '<circle class="dial-face" cx="100" cy="100" r="64"/>' +
-        '<circle class="dial-core" cx="100" cy="100" r="42"/>' +
-        '<circle class="dial-spec" cx="100" cy="100" r="60"/>' +
-        '<circle class="ring-track" cx="100" cy="100" r="71" transform="rotate(-90 100 100)"/>' +
-        '<circle class="ring-progress" cx="100" cy="100" r="71" transform="rotate(-90 100 100)"/>' +
-        '<g class="ring-cap" data-timer-cap transform="translate(100 29)"><circle class="ring-cap-glow" r="10"/><circle class="ring-cap-core" r="3.4"/></g>' +
-      '</svg>';
-    }
-    function renderTile(item) {
-      const size = SIZES.indexOf(item.size) >= 0 ? item.size : '1x1';
-      const theme = THEMES.indexOf(item.theme) >= 0 ? item.theme : 'indigo';
-      const timerOnly = item.actions.length === 1 && item.actions[0].type === 'timer';
-      const disabled = !item.enabled;
-      const classes = ['tile', 'tile-' + size, 'theme-' + theme, timerOnly ? 'timer-tile' : '', arrangeMode && disabled ? 'is-disabled' : ''].filter(Boolean).join(' ');
-      const label = esc(item.title + (item.subtitle ? ' — ' + item.subtitle : ''));
-      const deco = size === '2x2' ? '<span class="tile-deco" aria-hidden="true"></span>' : '';
-      const disabledBadge = arrangeMode && disabled ? '<span class="tile-state">غیرفعال</span>' : '';
-      if (timerOnly) {
-        const meta = getTimerMeta(item);
-        const tab = arrangeMode ? ' tabindex="-1"' : '';
-        const presets = [5, 15, 25, 45].map(function (m) {
-          return '<button type="button" data-timer-preset="' + m + '" aria-label="' + esc(toFa(m) + ' دقیقه') + '"' + tab + '>' + toFa(m) + '</button>';
-        }).join('');
-        const roleAttrs = arrangeMode ? 'role="button" tabindex="0"' : 'role="group"';
-        return '<article class="' + classes + '" data-id="' + esc(item.id) + '" data-timer-id="' + esc(item.id) + '" ' + roleAttrs + ' aria-label="' + label + ' — تایمر">' +
-          deco +
-          '<div class="timer-tile-head">' +
-            '<span class="tile-icon">' + iconMarkup(item.icon) + '</span>' +
-            '<div class="timer-title"><h3>' + esc(item.title) + '</h3><p>' + esc(item.subtitle || 'تایمر تمرکز') + '</p></div>' +
-          '</div>' +
-          '<button type="button" class="timer-ring" data-timer-toggle aria-label="شروع یا مکث تایمر"' + tab + '>' +
-            buildTimerDial() +
-            '<span class="timer-readout" data-timer-readout>' + formatTime(meta.minutes * 60) + '</span>' +
-            '<span class="timer-state" data-timer-state>آماده</span>' +
-          '</button>' +
-          '<div class="timer-controls">' +
-            '<button type="button" class="timer-btn solid" data-timer-toggle' + tab + '>' +
-              '<span class="tb-ico" aria-hidden="true">' + icon('play', 'ico-play') + icon('pause', 'ico-pause') + '</span>' +
-              '<span data-timer-label>شروع</span>' +
-            '</button>' +
-            '<button type="button" class="timer-btn quiet" data-timer-reset aria-label="بازنشانی تایمر" disabled' + tab + '>' + icon('reset') + '</button>' +
-          '</div>' +
-          '<div class="timer-presets" data-timer-presets>' + presets + '</div>' +
-          disabledBadge +
-        '</article>';
-      }
-      const corner = size === '1x1' ? '' : '<span class="tile-corner" aria-hidden="true">' + icon('arrowLeft') + '</span>';
-      return '<article class="' + classes + '" data-id="' + esc(item.id) + '" role="button" tabindex="0" aria-label="' + label + '">' +
-        deco +
-        '<div class="tile-top"><span class="tile-icon">' + iconMarkup(item.icon) + '</span>' + catChip(item) + '</div>' +
-        '<div class="tile-copy"><h3>' + esc(item.title) + '</h3><p>' + esc(summaryText(item)) + '</p></div>' +
-        corner + disabledBadge +
-      '</article>';
-    }
-    function renderEmpty(hasShortcuts) {
-      if (hasShortcuts) {
-        return '<div class="empty-state"><span class="empty-icon">' + icon('sliders') + '</span><strong>شورتکات فعالی نداری</strong><p>از حالت چیدمان فعالش کن یا یک شورتکات تازه بساز.</p><button type="button" class="mini-btn accent" data-empty-arrange>باز کردن چیدمان</button></div>';
-      }
-      return '<div class="empty-state"><span class="empty-icon">' + icon('plus') + '</span><strong>هنوز شورتکاتی نداری</strong><p>اولین شورتکات یک‌لمسی‌ات را بساز.</p><button type="button" class="mini-btn accent" data-empty-add>ساخت شورتکات</button></div>';
-    }
-    function renderNoResults() {
-      return '<div class="empty-state"><span class="empty-icon">' + icon('search') + '</span><strong>چیزی پیدا نشد</strong><p>عبارت دیگری را امتحان کن یا فیلتر را پاک کن.</p><button type="button" class="mini-btn accent" data-clear-filter>پاک کردن فیلتر</button></div>';
-    }
-    function matchesQuery(item, q) {
-      if (!q) return true;
-      const hay = [item.title, item.subtitle, categoryOf(item).label]
-        .concat(item.actions.map(function (a) { return ACTION_LABEL[a.type] || ''; }))
-        .join(' ').toLowerCase();
-      return hay.indexOf(q) >= 0;
-    }
-    function renderFilters() {
-      const enabled = items.filter(function (x) { return x.enabled; });
-      const counts = { all: enabled.length };
-      CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
-      enabled.forEach(function (it) { const id = inferCategory(it); if (counts[id] !== undefined) counts[id] += 1; });
-      filterRow.innerHTML = FILTERS.map(function (f) {
-        const active = activeCategory === f.id;
-        const dot = catBadge(f.id);
-        return '<button type="button" class="filter-pill' + (active ? ' is-active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" data-filter="' + f.id + '">' +
-          dot + '<span>' + esc(f.label) + '</span><span class="filter-count">' + toFa(counts[f.id] || 0) + '</span></button>';
-      }).join('');
-    }
-    const RECENT_EMPTY_ART =
-      '<svg class="recent-empty-art" viewBox="0 0 240 96" fill="none" aria-hidden="true">' +
-        '<defs>' +
-          '<linearGradient id="reArtViolet" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9B8CFF"/><stop offset="1" stop-color="#4E8CFF"/></linearGradient>' +
-          '<linearGradient id="reArtCoral" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF9A6B"/><stop offset="1" stop-color="#FF6B9E"/></linearGradient>' +
-          '<linearGradient id="reArtGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".16"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".04"/></linearGradient>' +
-          '<radialGradient id="reArtGlow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#8B7CFF" stop-opacity=".42"/><stop offset=".65" stop-color="#5AC8FA" stop-opacity=".12"/><stop offset="1" stop-color="#5AC8FA" stop-opacity="0"/></radialGradient>' +
-        '</defs>' +
-        '<ellipse cx="120" cy="48" rx="104" ry="42" fill="url(#reArtGlow)"/>' +
-        '<path class="re-art-orbit" d="M66 82c26 12 82 12 108 0" stroke="currentColor" stroke-opacity=".28" stroke-width="2" stroke-linecap="round" stroke-dasharray="1 7"/>' +
-        '<g class="re-art-tile re-art-tile-a" transform="rotate(-8 54 46)">' +
-          '<rect x="24" y="22" width="60" height="48" rx="16" fill="url(#reArtViolet)"/>' +
-          '<rect x="26.5" y="24.5" width="55" height="20" rx="10" fill="#fff" opacity=".2"/>' +
-          '<rect x="25" y="23" width="58" height="46" rx="15" stroke="#fff" stroke-opacity=".32" stroke-width="1.4"/>' +
-          '<path d="M57 32l-11 14h7.5l-1.4 12 11.4-15.4h-7.8L57 32Z" fill="#fff"/>' +
-        '</g>' +
-        '<g class="re-art-tile re-art-tile-c" transform="rotate(8 186 46)">' +
-          '<rect x="156" y="22" width="60" height="48" rx="16" fill="url(#reArtCoral)"/>' +
-          '<rect x="158.5" y="24.5" width="55" height="20" rx="10" fill="#fff" opacity=".2"/>' +
-          '<rect x="157" y="23" width="58" height="46" rx="15" stroke="#fff" stroke-opacity=".32" stroke-width="1.4"/>' +
-          '<path d="M173 36.5a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v11a3 3 0 0 1-3 3h-11l-7 5.5V50.5h-2a3 3 0 0 1-3-3v-11Z" fill="#fff" fill-opacity=".92"/>' +
-          '<circle cx="180" cy="42" r="1.7" fill="#E8607B"/><circle cx="186.5" cy="42" r="1.7" fill="#E8607B"/><circle cx="193" cy="42" r="1.7" fill="#E8607B"/>' +
-        '</g>' +
-        '<g class="re-art-orb">' +
-          '<circle cx="120" cy="46" r="25" fill="url(#reArtGlass)" stroke="#fff" stroke-opacity=".26" stroke-width="1.4"/>' +
-          '<circle cx="120" cy="46" r="25" stroke="#fff" stroke-opacity=".12" stroke-width="5" stroke-dasharray="44 113" stroke-linecap="round" transform="rotate(-90 120 46)"/>' +
-          '<path d="M114 37v18l15-9-15-9Z" fill="#fff"/>' +
-        '</g>' +
-        '<g class="re-art-sparks" fill="#fff">' +
-          '<circle cx="104" cy="14" r="2.2" opacity=".75"/>' +
-          '<circle cx="140" cy="16" r="1.4" opacity=".5"/>' +
-          '<circle cx="120" cy="8" r="1.2" opacity=".4"/>' +
-          '<path d="M86 14l1.2 2.6L90 17.8l-2.8 1.2L86 21.6l-1.2-2.6L82 17.8l2.8-1.2L86 14Z" opacity=".65"/>' +
-          '<path d="M153 8l.9 2 2 .9-2 .9-.9 2-.9-2-2-.9 2-.9.9-2Z" opacity=".55"/>' +
-        '</g>' +
-      '</svg>';
-
-    function renderDashboard() {
-      const today = dateKey(new Date());
-      const todayCount = Number(stats.days && stats.days[today]) || 0;
-      const total = Number(stats.total) || 0;
-      const ringLen = 2 * Math.PI * 50;
-      if (dashRing) {
-        dashRing.style.strokeDasharray = String(ringLen);
-        const prog = Math.min(1, todayCount / 5);
-        dashRing.style.strokeDashoffset = String(ringLen * (1 - prog));
-      }
-      if (statToday) statToday.textContent = toFa(todayCount);
-      if (statTotal) statTotal.textContent = toFa(total);
-      let topTitle = '—';
-      let topId = '';
-      let topCount = 0;
-      const perId = stats.perId || {};
-      Object.keys(perId).forEach(function (k) {
-        const p = perId[k];
-        const exists = items.some(function (x) { return x.id === k; });
-        if (exists && p && Number(p.count) > topCount) {
-          topCount = Number(p.count);
-          topId = k;
-          topTitle = p.title || k;
-        }
-      });
-      const topItem = items.find(function (x) { return x.id === topId; });
-      if (statTop) {
-        statTop.textContent = topItem ? topItem.title : topTitle;
-        statTop.title = statTop.textContent;
-      }
-      if (dashDate) dashDate.textContent = faFullDate();
-      const recent = (stats.recent || []).map(function (r) {
-        const it = items.find(function (x) { return x.id === r.id; });
-        if (!it) return '';
-        const c = categoryOf(it);
-        return '<button type="button" class="recent-btn" data-recent-run="' + esc(it.id) + '" aria-label="اجرای دوباره ' + esc(it.title) + '">' +
-          '<span class="recent-icon theme-' + esc(it.theme) + '">' + iconMarkup(it.icon) + '</span>' +
-          '<span class="recent-copy"><strong>' + esc(it.title) + '</strong><small>' + esc(timeAgo(r.ts)) + ' · ' + esc(c.label) + '</small></span>' +
-          '<span class="recent-play" aria-hidden="true">' + icon('play') + '</span>' +
-        '</button>';
-      }).filter(Boolean).join('');
-      recentList.innerHTML = recent || (
-        '<div class="recent-empty">' +
-          RECENT_EMPTY_ART +
-          '<strong>هنوز اجرایی ثبت نشده</strong>' +
-          '<span>یکی از کارت‌های پایین را لمس کن تا اینجا برای اجرای دوباره ظاهر شود.</span>' +
-        '</div>'
-      );
-    }
-    function renderAll() {
-      items = loadItems();
-      const enabledItems = items.filter(function (item) { return item.enabled; });
-      const enabledCount = enabledItems.length;
-      statusLine.textContent = items.length
-        ? toFa(enabledCount) + ' شورتکات فعال' + (items.length > enabledCount ? ' از ' + toFa(items.length) : '')
-        : 'آمادهٔ ساختن اولین شورتکات';
-      arrangeBar.hidden = !arrangeMode;
-      arrangeBtn.classList.toggle('is-on', arrangeMode);
-      arrangeBtn.setAttribute('aria-pressed', arrangeMode ? 'true' : 'false');
-      arrangeBtn.setAttribute('aria-label', arrangeMode ? 'پایان چیدمان' : 'حالت چیدمان');
-      arrangeBtn.innerHTML = arrangeMode ? icon('check') : icon('sliders');
-      grid.classList.toggle('arranging', arrangeMode);
-      renderFilters();
-      renderDashboard();
-
-      const q = searchQuery.trim().toLowerCase();
-      const filtering = !arrangeMode && (!!q || activeCategory !== 'all');
-      let visible;
-      if (arrangeMode) visible = items;
-      else visible = enabledItems.filter(function (item) {
-        return (activeCategory === 'all' || inferCategory(item) === activeCategory) && matchesQuery(item, q);
-      });
-
-      dashboard.hidden = arrangeMode || !!q || activeCategory !== 'all';
-      clearFilterBtn.hidden = !filtering;
-
-      if (arrangeMode) {
-        gridTitle.textContent = 'همه شورتکات‌ها';
-        gridSub.textContent = toFa(items.length) + ' شورتکات — حالت چیدمان';
-      } else if (q) {
-        gridTitle.textContent = 'نتایج جستجو';
-        gridSub.textContent = toFa(visible.length) + ' نتیجه برای «' + searchQuery.trim() + '»';
-      } else if (activeCategory !== 'all') {
-        const cat = CATEGORY_MAP[activeCategory];
-        gridTitle.textContent = 'دستهٔ ' + cat.label;
-        gridSub.textContent = toFa(visible.length) + ' شورتکات در این دسته';
-      } else {
-        gridTitle.textContent = 'شورتکات‌ها';
-        gridSub.textContent = enabledCount ? toFa(enabledCount) + ' میان‌بر آمادهٔ یک‌لمسی' : '';
-      }
-
-      let html = visible.map(renderTile).join('');
-      if (!visible.length) html += filtering ? renderNoResults() : renderEmpty(items.length > 0);
-      if (!filtering) {
-        html += '<button type="button" class="tile-add" data-add-tile><span class="add-plus">' + icon('plus') + '</span><span>' + (arrangeMode ? 'شورتکات جدید' : 'افزودن شورتکات') + '</span></button>';
-      }
-      grid.innerHTML = html;
-      updateTimerUI();
-    }
-
-    /* ------------------------------ Timer ------------------------------- */
-    let audioContext = null;
-    function ensureAudio() {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      try {
-        if (!audioContext) audioContext = new AC();
-        if (audioContext.state === 'suspended') audioContext.resume().catch(function () {});
-        return audioContext;
-      } catch (e) { return null; }
-    }
-    function playChime() {
-      const ctx = ensureAudio();
-      if (!ctx) return false;
-      function run() {
-        try {
-          const start = ctx.currentTime + 0.02;
-          [659.25, 880, 1046.5].forEach(function (freq, i) {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'sine';
-            osc.frequency.value = freq;
-            const t0 = start + i * 0.28;
-            const t1 = t0 + 0.46;
-            gain.gain.setValueAtTime(0.0001, t0);
-            gain.gain.exponentialRampToValueAtTime(0.22, t0 + 0.025);
-            gain.gain.exponentialRampToValueAtTime(0.0001, t1);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(t0);
-            osc.stop(t1 + 0.03);
-          });
-        } catch (e) { /* silent fallback: in-page toast still shows */ }
-      }
-      try {
-        if (ctx.state === 'suspended') ctx.resume().then(run).catch(function () {});
-        else run();
-      } catch (e) { /* ignore */ }
-      try { if (navigator.vibrate) navigator.vibrate([160, 80, 160, 80, 220]); } catch (e) { /* ignore */ }
-      return true;
-    }
-    function askNotificationPermission() {
-      try {
-        if ('Notification' in window && Notification.permission === 'default') {
-          const result = Notification.requestPermission();
-          if (result && typeof result.catch === 'function') result.catch(function () {});
-        }
-      } catch (e) { /* not available in this webview */ }
-    }
-    function saveTimerState() {
-      if (!activeTimer) { removeSession(K_TIMER); return; }
-      writeSession(K_TIMER, JSON.stringify(activeTimer));
-    }
-    function loadTimerState() {
-      const raw = readSession(K_TIMER);
-      if (!raw) return;
-      let saved = null;
-      try { saved = JSON.parse(raw); } catch (e) { saved = null; }
-      if (!saved || typeof saved !== 'object') return;
-      const total = Number(saved.totalSec);
-      if (!Number.isFinite(total) || total <= 0) return;
-      activeTimer = {
-        running: !!saved.running,
-        endsAt: Number(saved.endsAt) || 0,
-        remaining: Number(saved.remaining) || 0,
-        totalSec: total,
-        label: String(saved.label || 'تایمر'),
-        itemId: String(saved.itemId || ''),
-        done: !!saved.done
-      };
-      if (activeTimer.running && activeTimer.endsAt <= Date.now()) {
-        activeTimer.running = false;
-        activeTimer.done = true;
-        activeTimer.remaining = 0;
-        activeTimer.endsAt = 0;
-        saveTimerState();
-        scheduleDoneDismiss(8000);
-        setTimeout(function () { showToast('تایمر وقتی برگشتی تمام شده بود.'); }, 250);
-      } else if (activeTimer.running) {
-        ensureTicker();
-      } else if (activeTimer.done) {
-        scheduleDoneDismiss(8000);
-      }
-    }
-    function ensureTicker() {
-      if (!tickerId) tickerId = setInterval(timerTick, 300);
-    }
-    function timerTick() {
-      if (!activeTimer || !activeTimer.running) return;
-      if (activeTimer.endsAt - Date.now() <= 0) finishTimer();
-      else updateTimerUI();
-    }
-    function scheduleDoneDismiss(ms) {
-      clearTimeout(doneAutoTimer);
-      doneAutoTimer = setTimeout(function () {
-        if (activeTimer && activeTimer.done) {
-          activeTimer = null;
-          saveTimerState();
-          updateTimerUI();
-        }
-      }, ms);
-    }
-    function startTimer(minutes, label, itemId) {
-      const mins = Math.round(clampNumber(minutes, 1, 180, 25));
-      const totalSec = mins * 60;
-      activeTimer = {
-        running: true,
-        endsAt: Date.now() + totalSec * 1000,
-        remaining: totalSec,
-        totalSec: totalSec,
-        label: String(label || 'تایمر'),
-        itemId: String(itemId || 'quick'),
-        done: false
-      };
-      clearTimeout(doneAutoTimer);
-      saveTimerState();
-      ensureAudio();
-      askNotificationPermission();
-      ensureTicker();
-      updateTimerUI();
-    }
-    function pauseTimer() {
-      if (!activeTimer || !activeTimer.running) return;
-      activeTimer.remaining = Math.max(0, (activeTimer.endsAt - Date.now()) / 1000);
-      if (activeTimer.remaining <= 0.05) { finishTimer(); return; }
-      activeTimer.running = false;
-      activeTimer.endsAt = 0;
-      saveTimerState();
-      updateTimerUI();
-    }
-    function resumeTimer() {
-      if (!activeTimer || activeTimer.running || activeTimer.done) return;
-      const remaining = Number(activeTimer.remaining) || 0;
-      if (remaining <= 0.05) {
-        startTimer(Math.max(1, Math.round((activeTimer.totalSec || 1500) / 60)), activeTimer.label, activeTimer.itemId);
-        return;
-      }
-      activeTimer.running = true;
-      activeTimer.endsAt = Date.now() + remaining * 1000;
-      saveTimerState();
-      ensureAudio();
-      ensureTicker();
-      updateTimerUI();
-    }
-    function notifyTimerDone(label) {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const payload = { body: label || 'وقت تمام شد', icon: 'icon-192.png?v=2.2.2', tag: 'tapcard-timer' };
-      if (IS_PWA && navigator.serviceWorker && navigator.serviceWorker.ready) {
-        try {
-          navigator.serviceWorker.ready.then(function (registration) {
-            if (registration && typeof registration.showNotification === 'function') {
-              registration.showNotification('تایمر تمام شد', payload).catch(function () {});
-            }
-          }).catch(function () {});
-          return;
-        } catch (e) { /* fall through to the classic constructor */ }
-      }
-      try {
-        new Notification('تایمر تمام شد', payload);
-      } catch (e) { /* constructor is blocked in some Android webviews; the in-page toast still shows */ }
-    }
-    function finishTimer() {
-      if (!activeTimer || activeTimer.done) return;
-      activeTimer.running = false;
-      activeTimer.done = true;
-      activeTimer.remaining = 0;
-      activeTimer.endsAt = 0;
-      saveTimerState();
-      playChime();
-      notifyTimerDone(activeTimer.label || 'وقت تمام شد');
-      updateTimerUI();
-      showToast('⏰ ' + (activeTimer.label || 'تایمر') + ' تمام شد', 'success');
-      scheduleDoneDismiss(20000);
-    }
-    function resetTimer(itemId, silent) {
-      if (!activeTimer) return;
-      if (itemId && activeTimer.itemId !== itemId) return;
-      clearTimeout(doneAutoTimer);
-      activeTimer = null;
-      saveTimerState();
-      updateTimerUI();
-      if (!silent) showToast('تایمر متوقف شد');
-    }
-    function toggleTimerForItem(item) {
-      const meta = getTimerMeta(item);
-      if (activeTimer && activeTimer.itemId === item.id && !activeTimer.done) {
-        if (activeTimer.running) pauseTimer();
-        else resumeTimer();
-        return;
-      }
-      if (activeTimer && activeTimer.running && activeTimer.itemId !== item.id) showToast('تایمر قبلی جایگزین شد.');
-      startTimer(meta.minutes, meta.label, item.id);
-    }
-    function updateTimerDock() {
-      if (!activeTimer) { timerDock.hidden = true; return; }
-      timerDock.hidden = false;
-      const done = !!activeTimer.done;
-      const running = !!activeTimer.running;
-      const seconds = done ? 0 : (running ? Math.max(0, (activeTimer.endsAt - Date.now()) / 1000) : (Number(activeTimer.remaining) || 0));
-      dockTime.textContent = formatTime(seconds);
-      dockLabel.textContent = done ? ((activeTimer.label || 'تایمر') + ' تمام شد') : (activeTimer.label || 'تایمر');
-      dockToggle.innerHTML = icon(running ? 'pause' : 'play');
-      dockToggle.setAttribute('aria-label', done ? 'شروع دوباره' : (running ? 'مکث تایمر' : 'ادامه تایمر'));
-    }
-    function updateDocumentTitle() {
-      if (activeTimer && activeTimer.running) {
-        document.title = formatTime(Math.max(0, (activeTimer.endsAt - Date.now()) / 1000)) + ' · ' + BASE_TITLE;
-      } else {
-        document.title = FULL_TITLE;
-      }
-    }
-    function updateTimerUI() {
-      document.querySelectorAll('.timer-tile').forEach(function (tileEl) {
-        const item = items.find(function (x) { return x.id === tileEl.dataset.id; });
-        if (!item) return;
-        if (!(item.actions.length === 1 && item.actions[0].type === 'timer')) return;
-        const meta = getTimerMeta(item);
-        let seconds = meta.minutes * 60;
-        let total = meta.minutes * 60;
-        let totalMin = meta.minutes;
-        let progress = 1;
-        let state = 'آماده';
-        let button = 'شروع';
-        const mine = activeTimer && activeTimer.itemId === item.id;
-        if (mine) {
-          total = activeTimer.totalSec || total;
-          totalMin = Math.max(1, Math.round(total / 60));
-          if (activeTimer.done) {
-            seconds = 0; progress = 0; state = 'تمام شد'; button = 'دوباره';
-          } else {
-            seconds = activeTimer.running ? Math.max(0, (activeTimer.endsAt - Date.now()) / 1000) : (Number(activeTimer.remaining) || 0);
-            progress = total > 0 ? Math.min(1, Math.max(0, seconds / total)) : 0;
-            state = activeTimer.running ? 'در حال تمرکز' : 'متوقف';
-            button = activeTimer.running ? 'مکث' : 'ادامه';
-          }
-        }
-        const readout = tileEl.querySelector('[data-timer-readout]');
-        if (readout) readout.textContent = formatTime(seconds);
-        const stateEl = tileEl.querySelector('[data-timer-state]');
-        if (stateEl) stateEl.textContent = state;
-        tileEl.querySelectorAll('[data-timer-label]').forEach(function (btn) { btn.textContent = button; });
-        tileEl.querySelectorAll('.timer-ring').forEach(function (btn) { btn.setAttribute('aria-label', button + ' تایمر ' + item.title); });
-        const ring = tileEl.querySelector('.ring-progress');
-        if (ring) {
-          const radius = Number(ring.getAttribute('r')) || 71;
-          const circumference = 2 * Math.PI * radius;
-          ring.style.strokeDasharray = String(circumference);
-          ring.style.strokeDashoffset = String(circumference * (1 - progress));
-        }
-        const cap = tileEl.querySelector('[data-timer-cap]');
-        if (cap) {
-          const theta = (1 - progress) * Math.PI * 2;
-          cap.setAttribute('transform', 'translate(' + (100 + 71 * Math.sin(theta)).toFixed(2) + ' ' + (100 - 71 * Math.cos(theta)).toFixed(2) + ')');
-          cap.style.opacity = progress > 0.004 ? '1' : '0';
-        }
-        const ticks = tileEl.querySelectorAll('.dial-tick');
-        if (ticks.length) {
-          const lit = Math.round(progress * ticks.length);
-          for (let ti = 0; ti < ticks.length; ti++) ticks[ti].classList.toggle('on', ti >= ticks.length - lit);
-        }
-        const resetBtn = tileEl.querySelector('[data-timer-reset]');
-        if (resetBtn) resetBtn.disabled = !mine;
-        tileEl.classList.toggle('is-running', !!(mine && activeTimer && activeTimer.running));
-        tileEl.classList.toggle('is-paused', !!(mine && activeTimer && !activeTimer.running && !activeTimer.done));
-        tileEl.classList.toggle('is-done', !!(mine && activeTimer.done));
-        tileEl.querySelectorAll('[data-timer-preset]').forEach(function (btn) {
-          btn.setAttribute('aria-pressed', Number(btn.dataset.timerPreset) === totalMin ? 'true' : 'false');
-        });
-      });
-      updateTimerDock();
-      updateDocumentTitle();
-    }
-
-    /* ------------------------------- Sheets ------------------------------ */
-    function openSheet(sheet) {
-      if (!activeSheet) {
-        const focused = document.activeElement;
-        lastFocused = focused && focused !== document.body ? focused : null;
-      } else if (activeSheet !== sheet) {
-        activeSheet.hidden = true;
-      }
-      activeSheet = sheet;
-      sheet.hidden = false;
-      sheetBackdrop.hidden = false;
-      document.body.classList.add('sheet-open');
-    }
-    function closeSheets() {
-      if (activeSheet === inputSheet && pendingRuntimeResolve) {
-        const resolvePending = pendingRuntimeResolve;
-        pendingRuntimeResolve = null;
-        resolvePending(null);
-      }
-      [builderSheet, manageSheet, importSheet, shareSheet, gallerySheet, installSheet, inputSheet, copySheet].forEach(function (sheet) { sheet.hidden = true; });
-      sheetBackdrop.hidden = true;
-      document.body.classList.remove('sheet-open');
-      if (activeSheet === manageSheet) { manageId = null; manageDeleteArmed = false; }
-      if (activeSheet === builderSheet) { draft = null; builderDeleteArmed = false; lastFieldEl = null; }
-      if (activeSheet === importSheet) pendingImport = null;
-      if (activeSheet === shareSheet) currentShareItem = null;
-      activeSheet = null;
-      if (lastFocused && document.contains(lastFocused)) {
-        try { lastFocused.focus({ preventScroll: true }); } catch (e) { try { lastFocused.focus(); } catch (e2) {} }
-      }
-      lastFocused = null;
-    }
-
-    /* ------------------------------ Builder ------------------------------ */
-    function actionField(label, control) {
-      return '<label class="action-field"><span>' + label + '</span>' + control + '</label>';
-    }
-    function actionInput(field, value, type, placeholder, extra) {
-      return '<input type="' + (type || 'text') + '" data-field="' + field + '" value="' + esc(value === null || value === undefined ? '' : value) + '" placeholder="' + esc(placeholder || '') + '" ' + (extra || '') + '>';
-    }
-    function actionTextarea(field, value, placeholder) {
-      return '<textarea data-field="' + field + '" placeholder="' + esc(placeholder || '') + '">' + esc(value === null || value === undefined ? '' : value) + '</textarea>';
-    }
-    function renderActionFields(a) {
-      switch (a.type) {
-        case 'copy':
-          return actionField('متن برای کپی', actionTextarea('text', a.text, 'مثلاً شماره کارت، آدرس یا یک متن آماده...'));
-        case 'open':
-          return actionField('نشانی وب یا اپلیکیشن', actionInput('url', a.url, 'text', 'https://example.com یا tg://...', 'class="ltr" inputmode="url"'));
-        case 'call':
-          return actionField('شماره تماس', actionInput('phone', a.phone, 'tel', '+98 912 123 4567', 'class="ltr" inputmode="tel"'));
-        case 'sms':
-          return actionField('شماره (خالی = انتخاب مخاطب در اپ پیامک)', actionInput('phone', a.phone, 'tel', '+98 912 123 4567', 'class="ltr" inputmode="tel"')) +
-            actionField('متن پیامک', actionTextarea('text', a.text, 'متن پیامک...'));
-        case 'whatsapp':
-          return actionField('شماره واتساپ (خالی = انتخاب مخاطب)', actionInput('phone', a.phone, 'tel', '+98 912 123 4567', 'class="ltr" inputmode="tel"')) +
-            actionField('متن پیام', actionTextarea('text', a.text, 'سلام 👋'));
-        case 'telegram':
-          return actionField('نام کاربری یا شمارهٔ تلگرام (خالی = انتخاب مخاطب)', actionInput('username', a.username, 'text', '@username / +989121234567', 'class="ltr" inputmode="text"')) +
-            actionField('متن پیام', actionTextarea('text', a.text, 'سلام 👋'));
-        case 'timer':
-          return actionField('مدت به دقیقه (۱ تا ۱۸۰)', actionInput('minutes', a.minutes, 'number', '25', 'min="1" max="180" step="1" inputmode="numeric"')) +
-            actionField('نام تایمر (اختیاری)', actionInput('label', a.label, 'text', 'مثلاً: تمرکز'));
-        case 'webhook': {
-          let html = actionField('نشانی وب‌هوک', actionInput('url', a.url, 'text', 'https://example.com/hook', 'class="ltr" inputmode="url"'));
-          html += actionField('متد', '<select data-field="method" class="ltr">' + ['GET', 'POST', 'PUT', 'PATCH'].map(function (m) {
-            return '<option value="' + m + '"' + (a.method === m ? ' selected' : '') + '>' + m + '</option>';
-          }).join('') + '</select>');
-          html += actionField('متن درخواست (Body)', actionTextarea('body', a.body, 'برای POST/PUT/PATCH...'));
-          html += '<details class="advanced-fields"><summary>سربرگ‌های سفارشی (JSON، اختیاری)</summary>' + actionField('Headers', actionTextarea('headers', a.headers, '{"Authorization":"Bearer …"}')) + '</details>';
-          if (IS_PWA) {
-            html += '<label class="check-row"><input type="checkbox" data-field="noCors"' + (a.noCors ? ' checked' : '') + '><span>ارسال بدون خواندن پاسخ (برای وب‌هوک‌های بدون CORS؛ فقط GET/POST)</span></label>';
-          }
-          return html;
-        }
-        case 'share':
-          return actionField('متنی که به اشتراک گذاشته می‌شود', actionTextarea('text', a.text, 'متن...'));
-        case 'speak':
-          return actionField('متنی که خوانده می‌شود', actionTextarea('text', a.text, 'متن...'));
-        case 'location':
-          return '<div class="action-info">موقعیت فعلی گرفته می‌شود و لینک نقشه در متغیر <strong>{{location}}</strong> قرار می‌گیرد. اگر اجازه موقعیت ندهی، بقیه اکشن‌ها با متن «موقعیت در دسترس نیست» ادامه پیدا می‌کنند.</div>';
-        default:
-          return '';
-      }
-    }
-    function renderActionCard(a, index, total) {
-      const options = ACTION_TYPES.map(function (t) {
-        return '<option value="' + t.type + '"' + (a.type === t.type ? ' selected' : '') + '>' + t.label + '</option>';
-      }).join('');
-      const typeIcon = ACTION_ICON[a.type] || 'bolt';
-      return '<div class="action-card" data-action-index="' + index + '">' +
-        '<div class="step-rail" aria-hidden="true"><span class="step-num">' + toFa(index + 1) + '</span><span class="step-line"></span></div>' +
-        '<div class="step-main">' +
-          '<div class="action-head">' +
-            '<span class="step-type-icon" aria-hidden="true">' + icon(typeIcon, '', { duo: true }) + '</span>' +
-            '<select class="action-type" data-field="type" aria-label="نوع اکشن">' + options + '</select>' +
-            '<div class="action-tools">' +
-              '<button type="button" class="tool-btn" data-action-up aria-label="انتقال به بالا" title="بالا"' + (index === 0 ? ' disabled' : '') + '>' + icon('chevronUp') + '</button>' +
-              '<button type="button" class="tool-btn" data-action-down aria-label="انتقال به پایین" title="پایین"' + (index === total - 1 ? ' disabled' : '') + '>' + icon('chevronDown') + '</button>' +
-              '<button type="button" class="tool-btn" data-action-duplicate aria-label="تکثیر اکشن" title="تکثیر">' + icon('duplicate') + '</button>' +
-              '<button type="button" class="tool-btn test" data-action-test aria-label="تست این اکشن" title="تست این اکشن">' + icon('play') + '</button>' +
-              '<button type="button" class="tool-btn danger" data-action-remove aria-label="حذف اکشن" title="حذف">' + icon('trash') + '</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="action-fields">' + renderActionFields(a) + '</div>' +
-        '</div>' +
-      '</div>';
-    }
-    function renderActionList() {
-      if (!draft) return;
-      if (!draft.actions.length) {
-        actionList.innerHTML = '<div class="action-info">هنوز اکشنی نداری؛ با دکمه «افزودن اکشن» شروع کن.</div>';
-        return;
-      }
-      actionList.innerHTML = draft.actions.map(function (a, i) { return renderActionCard(a, i, draft.actions.length); }).join('');
-    }
-    function renderIconPicker() {
-      if (!draft) return;
-      const named = ICON_PICKER.map(function (name) {
-        const selected = draft.icon === name;
-        return '<button type="button" class="icon-opt' + (selected ? ' is-selected' : '') + '" data-icon-choice="' + name + '" aria-label="' + esc(ICON_LABELS[name] || name) + '" aria-pressed="' + selected + '">' + icon(name, '', { duo: true }) + '</button>';
-      }).join('');
-      const emojis = EMOJI_PICKER.map(function (e) {
-        const selected = draft.icon === e;
-        return '<button type="button" class="icon-opt emoji-opt' + (selected ? ' is-selected' : '') + '" data-icon-choice="' + e + '" aria-label="ایموجی ' + esc(e) + '" aria-pressed="' + selected + '">' + e + '</button>';
-      }).join('');
-      iconPicker.innerHTML = named + emojis;
-    }
-    function renderSizePicker() {
-      if (!draft) return;
-      sizePicker.innerHTML = SIZE_OPTIONS.map(function (o) {
-        const selected = draft.size === o.id;
-        return '<button type="button" class="size-opt' + (selected ? ' is-selected' : '') + '" data-size-choice="' + o.id + '" aria-pressed="' + selected + '"><span class="vis vis-' + o.id + '"></span><span>' + o.label + ' · ' + o.hint + '</span></button>';
-      }).join('');
-    }
-    function renderThemePicker() {
-      if (!draft) return;
-      themePicker.innerHTML = THEMES.map(function (id) {
-        const selected = draft.theme === id;
-        return '<button type="button" class="swatch' + (selected ? ' is-selected' : '') + '" style="background:' + THEME_SAMPLE[id] + '" data-theme-choice="' + id + '" aria-label="' + esc(THEME_LABELS[id]) + '" title="' + esc(THEME_LABELS[id]) + '" aria-pressed="' + selected + '"></button>';
-      }).join('');
-    }
-    function renderCategoryPicker() {
-      if (!draft) return;
-      categoryPicker.innerHTML = CATEGORIES.map(function (c) {
-        const selected = draft.category === c.id;
-        return '<button type="button" class="size-opt cat-opt' + (selected ? ' is-selected' : '') + '" data-cat-choice="' + c.id + '" aria-pressed="' + selected + '>' + catBadge(c.id) + '<span>' + esc(c.label) + '</span></button>';
-      }).join('');
-    }
-    function openBuilder(existing) {
-      let base;
-      if (existing) {
-        base = {
-          id: existing.id || null,
-          title: existing.title || '',
-          subtitle: existing.subtitle || '',
-          icon: existing.icon || 'bolt',
-          size: existing.size || '1x1',
-          theme: existing.theme || 'indigo',
-          category: inferCategory(existing),
-          runtimeInput: existing.runtimeInput ? deepClone(existing.runtimeInput) : { enabled: false, label: '', placeholder: '' },
-          actions: deepClone(existing.actions || []),
-          isBuiltin: !!existing.isBuiltin,
-          galleryId: existing.galleryId || ''
-        };
-      } else {
-        base = { id: null, title: '', subtitle: '', icon: 'bolt', size: '1x1', theme: 'indigo', category: 'daily', runtimeInput: { enabled: false, label: '', placeholder: '' }, actions: [defaultAction('copy')], isBuiltin: false, galleryId: '' };
-      }
-      closeSheets();
-      disarmResetAll();
-      draft = base;
-      builderDeleteArmed = false;
-      lastFieldEl = null;
-      builderHeading.textContent = existing ? 'ویرایش شورتکات' : 'شورتکات جدید';
-      saveBuilderBtn.textContent = existing ? 'ذخیره تغییرات' : 'ساخت شورتکات';
-      deleteShortcutBtn.hidden = !existing;
-      deleteShortcutBtn.textContent = 'حذف';
-      deleteShortcutBtn.classList.remove('is-armed');
-      fTitle.value = draft.title;
-      fSubtitle.value = draft.subtitle;
-      fEmoji.value = ICONS[draft.icon] ? '' : draft.icon;
-      rtSwitch.setAttribute('aria-checked', draft.runtimeInput.enabled ? 'true' : 'false');
-      rtBox.classList.toggle('is-off', !draft.runtimeInput.enabled);
-      rtLabel.value = draft.runtimeInput.label || '';
-      rtPlaceholder.value = draft.runtimeInput.placeholder || '';
-      builderError.hidden = true;
-      builderError.textContent = '';
-      renderIconPicker();
-      renderCategoryPicker();
-      renderSizePicker();
-      renderThemePicker();
-      renderActionList();
-      const builderBody = builderSheet.querySelector('.sheet-body');
-      if (builderBody) builderBody.scrollTop = 0;
-      openSheet(builderSheet);
-      setTimeout(function () { try { fTitle.focus({ preventScroll: true }); fTitle.select(); } catch (e) {} }, 90);
-    }
-    function showBuilderError(message) {
-      builderError.textContent = message;
-      builderError.hidden = false;
-      try { builderError.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
-    }
-    function validateActionList(actions) {
-      if (!Array.isArray(actions) || !actions.length) return 'حداقل یک اکشن به شورتکات اضافه کن.';
-      if (actions.length > 12) return 'تعداد اکشن‌ها نباید بیشتر از ۱۲ باشد.';
-      for (let i = 0; i < actions.length; i++) {
-        const a = actions[i];
-        if (!a || !ACTION_LABEL[a.type]) return 'اکشن ' + toFa(i + 1) + ': نوع اکشن پشتیبانی نمی‌شود.';
-        const prefix = 'اکشن ' + toFa(i + 1) + ': ';
-        if (a.type === 'copy' && !String(a.text || '').trim()) return prefix + 'متن کپی را وارد کن.';
-        if (a.type === 'open') {
-          if (!String(a.url || '').trim()) return prefix + 'نشانی وب یا اپلیکیشن را وارد کن.';
-          try { normalizeExternalUrl(a.url); } catch (e) { return prefix + (e.message || 'نشانی معتبر نیست.'); }
-        }
-        if (a.type === 'call') {
-          if (normalizePhone(a.phone).replace(/\D/g, '').length < 3) return prefix + 'شماره تماس معتبر نیست.';
-        }
-        if (a.type === 'sms' || a.type === 'whatsapp') {
-          if (String(a.phone || '').trim() && normalizePhone(a.phone).replace(/\D/g, '').length < 3) return prefix + 'شماره واردشده معتبر نیست.';
-        }
-        if (a.type === 'telegram' && String(a.username || '').trim() && !isValidTelegramTarget(a.username)) {
-          return prefix + 'نام کاربری یا شمارهٔ تلگرام معتبر نیست.';
-        }
-        if (a.type === 'timer') {
-          const minutes = Number(normalizeDigits(a.minutes));
-          if (!Number.isFinite(minutes) || minutes < 1 || minutes > 180) return prefix + 'مدت تایمر باید بین ۱ تا ۱۸۰ دقیقه باشد.';
-        }
-        if (a.type === 'webhook') {
-          const url = String(a.url || '').trim();
-          if (!/^https?:\/\//i.test(url)) return prefix + 'نشانی وب‌هوک باید با http:// یا https:// شروع شود.';
-          try { new URL(url); } catch (e) { return prefix + 'نشانی وب‌هوک معتبر نیست.'; }
-          if (a.headers && String(a.headers).trim()) {
-            try {
-              const parsed = JSON.parse(a.headers);
-              if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad');
-            } catch (e) { return prefix + 'سربرگ‌ها باید JSON معتبر باشند، مثل {"Authorization":"Bearer …"}'; }
-          }
-        }
-        if ((a.type === 'share' || a.type === 'speak') && !String(a.text || '').trim()) return prefix + 'متن را وارد کن.';
-      }
-      return '';
-    }
-    function validateDraft() {
-      if (!draft) return 'شورتکات پیدا نشد.';
-      const title = fTitle.value.trim();
-      if (!title) return 'برای شورتکات یک عنوان کوتاه بنویس.';
-      if (title.length > 32) return 'عنوان باید حداکثر ۳۲ کاراکتر باشد.';
-      return validateActionList(draft.actions);
-    }
-    function saveBuilder() {
-      if (!draft) return;
-      const title = fTitle.value.trim().slice(0, 32);
-      const subtitle = fSubtitle.value.trim().slice(0, 44);
-      const emoji = fEmoji.value.trim();
-      if (emoji) draft.icon = emoji.slice(0, 8);
-      if (!draft.icon || !String(draft.icon).trim()) draft.icon = 'bolt';
-      draft.title = title;
-      draft.subtitle = subtitle;
-      const problem = validateDraft();
-      if (problem) { showBuilderError(problem); return; }
-      const isNew = !draft.id;
-      const id = draft.id || uid('c_');
-      const actions = draft.actions.map(function (raw) {
-        const a = cleanAction(raw);
-        if (a) delete a.requiredEdit;
-        return a;
-      }).filter(Boolean);
-      const runtimeInput = {
-        enabled: rtSwitch.getAttribute('aria-checked') === 'true',
-        label: rtLabel.value.trim().slice(0, 40),
-        placeholder: rtPlaceholder.value.trim().slice(0, 60)
-      };
-      const saved = { title: title, subtitle: subtitle, icon: draft.icon, size: draft.size, theme: draft.theme, category: draft.category, actions: actions };
-      if (runtimeInput.enabled) saved.runtimeInput = runtimeInput;
-      if (draft.galleryId) saved.galleryId = draft.galleryId;
-      writeJSON(K_ITEM(id), saved);
-      if (!draft.isBuiltin) {
-        const rawIndex = readJSON(K_INDEX, []);
-        const index = Array.isArray(rawIndex) ? rawIndex : [];
-        if (index.indexOf(id) < 0) writeJSON(K_INDEX, index.concat(id));
-      }
-      if (isNew) {
-        const ids = loadItems().map(function (item) { return item.id; });
-        if (ids.indexOf(id) < 0) ids.push(id);
-        writeJSON(K_ORDER, ids);
-      }
-      closeSheets();
-      renderAll();
-      showToast(isNew ? 'شورتکات ساخته شد' : 'تغییرات ذخیره شد', 'success');
-    }
-    /* -------------------------- Gallery / share -------------------------- */
-    function chainPreviewHtml(actions) {
-      const parts = [];
-      (actions || []).forEach(function (a, i) {
-        if (i > 0) parts.push('<span class="chain-arrow" aria-hidden="true">' + icon('chevronLeft') + '</span>');
-        parts.push('<span class="chain-node">' + icon(ACTION_ICON[a.type] || 'bolt') + '<em>' + esc(ACTION_LABEL[a.type] || 'اکشن') + '</em></span>');
-      });
-      return '<div class="chain-preview">' + parts.join('') + '</div>';
-    }
-    function galleryCardHtml(g) {
-      const cat = CATEGORY_MAP[g.category] || CATEGORIES[0];
-      const added = items.some(function (x) { return x.galleryId === g.gid; });
-      const sizeOpt = SIZE_OPTIONS.find(function (s) { return s.id === g.size; });
-      const sizeLabel = sizeOpt ? sizeOpt.label : 'کوچک';
-      const rt = g.runtimeInput && g.runtimeInput.enabled ? '<span class="g-runtime">' + icon('edit') + ' با ورودی هنگام اجرا</span>' : '';
-      return '<article class="g-card" data-gallery-id="' + esc(g.gid) + '">' +
-        '<div class="g-preview theme-' + esc(g.theme) + '">' +
-          '<span class="g-size">' + esc(sizeLabel) + '</span>' +
-          '<span class="g-icon">' + iconMarkup(g.icon) + '</span>' +
-          '<div class="g-preview-copy"><h3>' + esc(g.title) + '</h3><p>' + esc(g.subtitle || '') + '</p></div>' +
-        '</div>' +
-        '<div class="g-meta"><span class="g-cat">' + catBadge(cat.id) + esc(cat.label) + '</span>' + rt + '</div>' +
-        chainPreviewHtml(g.actions) +
-        '<div class="g-actions"><button type="button" class="g-add' + (added ? ' is-added' : '') + '" data-gallery-add="' + esc(g.gid) + '">' + icon(added ? 'check' : 'plus') + '<span>' + (added ? 'افزوده شد · دوباره اضافه کن' : 'افزودن به برد') + '</span></button></div>' +
-      '</article>';
-    }
-    function renderGallery() {
-      if (!galleryTabs || !galleryList) return;
-      const counts = { all: GALLERY.length };
-      CATEGORIES.forEach(function (c) { counts[c.id] = 0; });
-      GALLERY.forEach(function (g) { if (counts[g.category] !== undefined) counts[g.category] += 1; });
-      galleryTabs.innerHTML = FILTERS.map(function (f) {
-        const active = galleryCategory === f.id;
-        const dot = catBadge(f.id);
-        return '<button type="button" class="filter-pill' + (active ? ' is-active' : '') + '" role="tab" aria-selected="' + (active ? 'true' : 'false') + '" data-gallery-filter="' + f.id + '">' + dot + '<span>' + esc(f.label) + '</span><span class="filter-count">' + toFa(counts[f.id] || 0) + '</span></button>';
-      }).join('');
-      const list = GALLERY.filter(function (g) { return galleryCategory === 'all' || g.category === galleryCategory; });
-      galleryList.innerHTML = list.map(galleryCardHtml).join('');
-    }
-    function openGallery() {
-      hideRunPanel();
-      disarmResetAll();
-      renderGallery();
-      openSheet(gallerySheet);
-      const scroller = gallerySheet.querySelector('.sheet-body');
-      if (scroller) scroller.scrollTop = 0;
-    }
-    function addGalleryItem(gid) {
-      const g = GALLERY_MAP.get(gid);
-      if (!g) return;
-      const id = uid('c_');
-      const actions = (g.actions || []).map(function (raw) {
-        const a = cleanAction(raw);
-        if (a) delete a.requiredEdit;
-        return a;
-      }).filter(Boolean);
-      const problem = validateActionList(actions);
-      if (problem) { showToast(problem, 'error'); return; }
-      const saved = { title: g.title, subtitle: g.subtitle || '', icon: g.icon || 'bolt', size: g.size || '2x1', theme: g.theme || 'indigo', category: g.category || 'daily', actions: actions, galleryId: g.gid };
-      if (g.runtimeInput && g.runtimeInput.enabled) saved.runtimeInput = { enabled: true, label: g.runtimeInput.label || '', placeholder: g.runtimeInput.placeholder || '' };
-      writeJSON(K_ITEM(id), saved);
-      const rawIndex = readJSON(K_INDEX, []);
-      const index = Array.isArray(rawIndex) ? rawIndex : [];
-      if (index.indexOf(id) < 0) index.push(id);
-      writeJSON(K_INDEX, index);
-      writeJSON(K_ORDER, loadItems().map(function (x) { return x.id; }));
-      activeCategory = 'all';
-      searchQuery = '';
-      searchInput.value = '';
-      const spot = searchInput.closest('.spotlight');
-      if (spot) spot.classList.remove('has-value');
-      searchClear.hidden = true;
-      renderAll();
-      renderGallery();
-      showToast('«' + g.title + '» به برد اضافه شد ✓', 'success');
-    }
-
-    function buildQrSvg(text) {
-      if (typeof qrcode !== 'function') return '';
-      try {
-        if (!qrcode.__bentoUtf8) {
-          qrcode.stringToBytes = function (s) {
-            if (typeof TextEncoder !== 'undefined') return Array.prototype.slice.call(new TextEncoder().encode(s));
-            const bytes = [];
-            for (let i = 0; i < s.length; i += 1) bytes.push(s.charCodeAt(i) & 0xff);
-            return bytes;
-          };
-          qrcode.__bentoUtf8 = true;
-        }
-        const qr = qrcode(0, 'L');
-        qr.addData(text);
-        qr.make();
-        const count = qr.getModuleCount();
-        const quiet = 4;
-        const total = count + quiet * 2;
-        let d = '';
-        for (let r = 0; r < count; r++) {
-          let c = 0;
-          while (c < count) {
-            if (!qr.isDark(r, c)) { c++; continue; }
-            let run = 1;
-            while (c + run < count && qr.isDark(r, c + run)) run++;
-            d += 'M' + (c + quiet) + ' ' + (r + quiet) + 'h' + run + 'v1h-' + run + 'z';
-            c += run;
-          }
-        }
-        return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total + '" role="img" aria-label="کد QR اشتراک شورتکات" shape-rendering="crispEdges"><rect width="' + total + '" height="' + total + '" fill="#FFFFFF"/><path d="' + d + '" fill="#0B0C12"/></svg>';
-      } catch (e) { return ''; }
-    }
-    function openShareSheet(item) {
-      if (!item) return;
-      let url = '';
-      let error = '';
-      try { url = buildShareUrl(item); } catch (e) { error = e && e.message ? e.message : 'ساخت لینک ممکن نشد.'; }
-      hideRunPanel();
-      disarmResetAll();
-      currentShareItem = item;
-      const cat = categoryOf(item);
-      const rt = item.runtimeInput && item.runtimeInput.enabled ? '<div class="g-meta" style="margin-top:8px"><span class="g-runtime">' + icon('edit') + ' با ورودی هنگام اجرا</span></div>' : '';
-      let html = '<div class="share-preview theme-' + esc(item.theme || 'indigo') + '">' +
-        '<span class="g-icon">' + iconMarkup(item.icon) + '</span>' +
-        '<div class="g-preview-copy"><h3>' + esc(item.title) + '</h3><p>' + esc(item.subtitle || summaryText(item)) + '</p>' +
-          '<div class="manage-preview-sub">' + catBadge(cat.id) + '<span>' + esc(cat.label) + '</span></div>' +
-        '</div>' +
-      '</div>';
-      html += '<div class="share-chain"><span class="share-chain-label">مراحل اجرای این شورتکات</span>' + chainPreviewHtml(item.actions) + '</div>' + rt;
-      if (error) {
-        html += '<div class="form-error" style="margin-top:12px">' + esc(error) + '</div>';
-      } else {
-        const qrSvg = buildQrSvg(url);
-        html += '<div class="qr-wrap">' +
-          (qrSvg ? '<div class="qr-frame">' + qrSvg + '</div><span class="qr-caption">با دوربین گوشی اسکن کن تا شورتکات مستقیم باز شود</span>'
-                 : '<div class="qr-fallback">لینک این شورتکات برای QR کمی بلند است؛ از دکمهٔ کپی لینک استفاده کن.</div>') +
-        '</div>';
-        html += '<div class="share-link-box"><input type="text" id="shareUrlInput" readonly value="' + esc(url) + '" aria-label="لینک اشتراک شورتکات"><button type="button" class="share-link-copy" data-share-copy-link aria-label="کپی لینک">' + icon('copy') + '</button></div>';
-        html += '<div class="share-actions">' +
-          '<button type="button" class="btn primary" data-share-native>' + icon('share') + ' ارسال به دوستان</button>' +
-          '<button type="button" class="btn secondary" data-share-copy-link>' + icon('copy') + ' کپی لینک</button>' +
-          '<button type="button" class="btn secondary" data-share-copy-json>' + icon('clipboard') + ' کپی کد JSON</button>' +
-        '</div>';
-      }
-      html += '<p class="hint share-note">دوستت با باز کردن لینک یا اسکن QR، شورتکات را می‌بیند و با یک لمس به تَپ‌کارت خودش اضافه می‌کند.</p>';
-      shareBody.innerHTML = html;
-      openSheet(shareSheet);
-      const scroller = shareSheet.querySelector('.sheet-body');
-      if (scroller) scroller.scrollTop = 0;
-    }
-
-    /* --------------------------- Install guide --------------------------- */
-    function isStandalone() {
-      return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
-    }
-    function installStepsHtml() {
-      const ua = navigator.userAgent || '';
-      const isAndroid = /Android/i.test(ua);
-      const isIOS = /iPhone|iPad|iPod/i.test(ua);
-      let steps;
-      if (isIOS) {
-        steps = [
-          'تَپ‌کارت را در <strong>Safari</strong> باز کن.',
-          'روی دکمهٔ <strong>اشتراک‌گذاری</strong> (مربع با فلش رو به بالا) بزن.',
-          'گزینهٔ <strong>Add to Home Screen / افزودن به صفحهٔ اصلی</strong> را انتخاب کن.',
-          'نام «تَپ‌کارت» را تأیید کن؛ آیکون روی صفحهٔ اصلی ظاهر می‌شود.'
-        ];
-      } else if (isAndroid) {
-        steps = [
-          'اگر دکمهٔ نصب در بالای صفحه فعال است، همان را بزن؛ وگرنه منوی <strong>⋮</strong> مرورگر Chrome را باز کن.',
-          'گزینهٔ <strong>Install app / نصب برنامه</strong> یا <strong>Add to Home screen / افزودن به صفحهٔ اصلی</strong> را بزن.',
-          'در پنجرهٔ تأیید، <strong>Install / نصب</strong> را بزن.',
-          'تَپ‌کارت مثل یک اپ واقعی باز می‌شود؛ حتی بدون اینترنت و روی صفحهٔ اصلی.'
-        ];
-      } else {
-        steps = [
-          'در مرورگر Chrome یا Edge، آیکون نصب در نوار آدرس را بزن یا منوی مرورگر را باز کن.',
-          'گزینهٔ <strong>Install app / نصب برنامه</strong> را انتخاب کن.',
-          'برای دوستانت هم لینک همین صفحه را بفرست تا روی گوشی نصبش کنند.'
-        ];
-      }
-      return steps.map(function (s, i) {
-        return '<div class="install-step"><span class="install-step-num">' + toFa(i + 1) + '</span><span>' + s + '</span></div>';
-      }).join('');
-    }
-    function renderInstallGuide() {
-      if (!installBody) return;
-      let html = '';
-      if (isStandalone()) {
-        html += '<div class="install-status"><span class="install-status-icon">' + icon('check') + '</span><span>تَپ‌کارت روی همین دستگاه نصب شده و در حالت اپ اجرا می‌شود.</span></div>';
-      } else if (deferredInstallPrompt) {
-        html += '<div class="install-status"><span class="install-status-icon">' + icon('download') + '</span><span>مرورگر آمادهٔ نصب است؛ با یک لمس تَپ‌کارت را روی گوشی نصب کن.</span></div>';
-        html += '<div class="install-actions" style="margin-bottom:14px"><button type="button" class="btn primary" data-install-native>' + icon('download') + ' نصب فوری تَپ‌کارت</button></div>';
-      } else {
-        html += '<div class="install-status"><span class="install-status-icon">' + icon('smartphone') + '</span><span>برای نصب، فقط چند قدم ساده در مرورگر گوشی مانده.</span></div>';
-      }
-      html += '<div class="install-steps">' + installStepsHtml() + '</div>';
-      html += '<div class="install-actions">' +
-        '<button type="button" class="btn secondary" data-install-copy-link>' + icon('copy') + ' کپی لینک تَپ‌کارت برای دوستان</button>' +
-        '<button type="button" class="btn secondary" data-close-sheet>بستن</button>' +
-      '</div>';
-      installBody.innerHTML = html;
-    }
-    function openInstallGuide() {
-      hideRunPanel();
-      disarmResetAll();
-      renderInstallGuide();
-      openSheet(installSheet);
-      const scroller = installSheet.querySelector('.sheet-body');
-      if (scroller) scroller.scrollTop = 0;
-    }
-    function triggerInstallPrompt() {
-      if (!deferredInstallPrompt) { openInstallGuide(); return; }
-      const promptEvent = deferredInstallPrompt;
-      deferredInstallPrompt = null;
-      installBtn.hidden = true;
-      if (installBanner) installBanner.hidden = true;
-      try {
-        const p = promptEvent.prompt();
-        Promise.resolve(p).then(function () { return promptEvent.userChoice; }).then(function () {
-          if (activeSheet === installSheet) renderInstallGuide();
-        }).catch(function () {});
-      } catch (e) { /* ignored */ }
-    }
-
-    /* --------------------------- Runtime input --------------------------- */
-    function askRuntimeInput(item) {
-      return new Promise(function (resolve) {
-        if (pendingRuntimeResolve) {
-          const oldResolve = pendingRuntimeResolve;
-          pendingRuntimeResolve = null;
-          oldResolve(null);
-        }
-        closeSheets();
-        pendingRuntimeResolve = resolve;
-        const rt = item.runtimeInput || {};
-        inputHeading.textContent = item.title || 'ورودی هنگام اجرا';
-        inputPrompt.textContent = rt.label || 'مقدار ورودی را وارد کن';
-        runtimeInput.value = rt.placeholder || '';
-        runtimeInput.placeholder = rt.placeholder || 'مثلاً: ۱۰۰';
-        openSheet(inputSheet);
-        setTimeout(function () {
-          try { runtimeInput.focus({ preventScroll: true }); runtimeInput.select(); } catch (e) {}
-        }, 130);
-      });
-    }
-    function finishRuntimeInput(value) {
-      if (!pendingRuntimeResolve) return;
-      const resolve = pendingRuntimeResolve;
-      pendingRuntimeResolve = null;
-      if (activeSheet === inputSheet) {
-        inputSheet.hidden = true;
-        sheetBackdrop.hidden = true;
-        document.body.classList.remove('sheet-open');
-        activeSheet = null;
-      }
-      resolve(value);
-    }
-
-    /* -------------------------- Export / import -------------------------- */
-    function exportPayload(item) {
-      const problem = validateActionList(item.actions);
-      if (problem) throw new Error(problem);
-      const actions = item.actions.map(function (raw) {
-        const a = cleanAction(raw);
-        if (a) delete a.requiredEdit;
-        return a;
-      }).filter(Boolean);
-      const shortcut = {
-        title: item.title,
-        subtitle: item.subtitle || '',
-        icon: item.icon || 'bolt',
-        size: item.size || '1x1',
-        theme: item.theme || 'indigo',
-        category: inferCategory(item),
-        actions: actions
-      };
-      if (item.runtimeInput && item.runtimeInput.enabled) {
-        shortcut.runtimeInput = { enabled: true, label: item.runtimeInput.label || '', placeholder: item.runtimeInput.placeholder || '' };
-      }
-      return {
-        app: 'bento-shortcuts',
-        v: 1,
-        shortcut: shortcut
-      };
-    }
-    function utf8ToBase64(text) {
-      let binary = '';
-      if (typeof TextEncoder !== 'undefined') {
-        const bytes = new TextEncoder().encode(text);
-        for (let i = 0; i < bytes.length; i += 0x8000) {
-          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-        }
-      } else {
-        binary = unescape(encodeURIComponent(text));
-      }
-      return btoa(binary);
-    }
-    function base64ToUtf8(b64) {
-      const binary = atob(b64);
-      if (typeof TextDecoder !== 'undefined') {
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        return new TextDecoder().decode(bytes);
-      }
-      return decodeURIComponent(escape(binary));
-    }
-    function encodeSharePayload(payload) {
-      return utf8ToBase64(JSON.stringify(payload)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    }
-    function decodeSharePayload(value) {
-      const raw = String(value || '').trim().replace(/-/g, '+').replace(/_/g, '/');
-      const pad = raw.length % 4 ? '='.repeat(4 - (raw.length % 4)) : '';
-      return base64ToUtf8(raw + pad);
-    }
-    function buildShareUrl(item) {
-      const payload = exportPayload(item);
-      const base = String(location.href || '').split('#')[0];
-      return base + '#shortcut=' + encodeSharePayload(payload);
-    }
-    function parseImportItem(input) {
-      let value = String(input === null || input === undefined ? '' : input).trim();
-      if (!value) throw new Error('کد یا لینک شورتکات را وارد کن.');
-      let marker = value.indexOf('#shortcut=');
-      if (marker < 0 && value.indexOf('%23shortcut=') >= 0) {
-        try {
-          const decoded = decodeURIComponent(value);
-          marker = decoded.indexOf('#shortcut=');
-          if (marker >= 0) value = decoded;
-        } catch (e) { /* not a percent-encoded link */ }
-      }
-      if (marker >= 0) value = value.slice(marker + 10);
-      else if (value.indexOf('shortcut=') === 0) value = value.slice(9);
-      value = value.split('&')[0].trim();
-      if (!value) throw new Error('لینک شورتکات کد اشتراک ندارد.');
-      let obj = null;
-      if (value.charAt(0) === '{' || value.charAt(0) === '[') {
-        try { obj = JSON.parse(value); } catch (e) { throw new Error('کد JSON شورتکات معتبر نیست.'); }
-      } else {
-        try { obj = JSON.parse(decodeSharePayload(value)); }
-        catch (e) {
-          try { obj = JSON.parse(decodeURIComponent(value)); }
-          catch (e2) { throw new Error('کد یا لینک شورتکات معتبر نیست.'); }
-        }
-      }
-      if (Array.isArray(obj)) {
-        if (obj.length !== 1) throw new Error('فقط یک شورتکات را می‌توان وارد کرد.');
-        obj = obj[0];
-      }
-      if (!obj || typeof obj !== 'object') throw new Error('اطلاعات شورتکات معتبر نیست.');
-      if (obj.app && obj.app !== 'bento-shortcuts') throw new Error('این فایل مربوط به تَپ‌کارت نیست.');
-      const raw = obj.shortcut && typeof obj.shortcut === 'object' ? obj.shortcut : obj;
-      const item = cleanItem(raw, null);
-      if (!item) throw new Error('اطلاعات شورتکات کامل نیست.');
-      const problem = validateActionList(item.actions);
-      if (problem) throw new Error('شورتکات معتبر نیست — ' + problem);
-      return item;
-    }
-    async function copyShortcutJson(item) {
-      let json;
-      try { json = JSON.stringify(exportPayload(item)); } catch (e) { showToast(e.message, 'error'); return; }
-      const ok = await copyText(json);
-      if (ok) showToast('کد شورتکات کپی شد؛ برای دوستت بفرست.', 'success');
-      else openCopyFallback(json);
-    }
-    async function shareShortcutLink(item) {
-      let url;
-      try { url = buildShareUrl(item); } catch (e) { showToast(e.message, 'error'); return; }
-      if (navigator.share) {
-        try {
-          await navigator.share({
-            title: 'شورتکات ' + item.title + ' از تَپ‌کارت',
-            text: 'این شورتکات را در تَپ‌کارت باز کن و با یک لمس اضافه کن:',
-            url: url
-          });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      const ok = await copyText(url);
-      if (ok) showToast('لینک شورتکات کپی شد؛ برای دوستت بفرست.', 'success');
-      else openCopyFallback(url);
-    }
-    function importActionSummary(item) {
-      return item.actions.map(function (a) { return ACTION_LABEL[a.type] || 'اکشن'; }).join('، ');
-    }
-    function renderImportInput(prefill, errorMessage) {
-      pendingImport = null;
-      importBody.innerHTML = '<p class="hint" style="margin-top:0">اگر دوستت لینک شورتکات را فرستاده، فقط بازش کن؛ پیش‌نمایش خودکار می‌آید. یا کد JSON / لینک <code>#shortcut=...</code> را اینجا بچسبان.</p>' +
-        '<textarea class="copy-textarea" id="importText" placeholder="کد JSON یا لینک شورتکات..." style="min-height:130px;margin-top:10px"></textarea>' +
-        '<div class="form-error" id="importError" role="alert"' + (errorMessage ? '' : ' hidden') + '>' + esc(errorMessage || '') + '</div>' +
-        '<div class="copy-actions"><button class="btn primary" type="button" data-import-parse>بررسی و پیش‌نمایش</button><button class="btn secondary" type="button" data-close-sheet>بستن</button></div>';
-      const ta = importBody.querySelector('#importText');
-      if (ta) ta.value = prefill || '';
-    }
-    function renderImportPreview(item) {
-      pendingImport = item;
-      const cat = categoryOf(item);
-      importBody.innerHTML = '<div class="share-preview theme-' + esc(item.theme || 'indigo') + '"><span class="g-icon">' + iconMarkup(item.icon) + '</span><div class="g-preview-copy"><h3>' + esc(item.title) + '</h3><p>' + esc(item.subtitle || summaryText(item)) + '</p><div class="manage-preview-sub">' + catBadge(cat.id) + '<span>' + esc(cat.label) + '</span></div></div></div>' +
-        '<div class="share-chain"><span class="share-chain-label">مراحل این شورتکات</span>' + chainPreviewHtml(item.actions) + '</div>' +
-        (item.runtimeInput && item.runtimeInput.enabled ? '<div class="g-meta" style="margin-top:8px"><span class="g-runtime">' + icon('edit') + ' با ورودی هنگام اجرا</span></div>' : '') +
-        '<p class="hint" style="margin:10px 0 4px">این شورتکات به انتهای گرید اضافه می‌شود؛ بعداً می‌توانی ویرایش، غیرفعال یا حذفش کنی.</p>' +
-        '<div class="copy-actions import-preview-actions"><button class="btn primary" type="button" data-import-confirm>افزودن به شورتکات‌ها</button><button class="btn secondary" type="button" data-import-back>بازگشت</button></div>';
-    }
-    function tryPreviewImport(text) {
-      try {
-        const item = parseImportItem(text);
-        pendingImport = item;
-        renderImportPreview(item);
-      } catch (err) {
-        pendingImport = null;
-        renderImportInput(text, err && err.message ? err.message : 'شورتکات معتبر نیست.');
-      }
-    }
-    function openImportSheet(prefill, autoParse) {
-      hideRunPanel();
-      closeSheets();
-      disarmResetAll();
-      if (autoParse && prefill) tryPreviewImport(prefill);
-      else renderImportInput(prefill || '', '');
-      openSheet(importSheet);
-      const scroller = importSheet.querySelector('.sheet-body');
-      if (scroller) scroller.scrollTop = 0;
-    }
-    function confirmImport() {
-      if (!pendingImport) { showToast('اول یک شورتکات معتبر را بررسی کن.', 'error'); return; }
-      const problem = validateActionList(pendingImport.actions);
-      if (problem) { showToast(problem, 'error'); return; }
-      const id = uid('c_');
-      const item = cleanItem(pendingImport, id);
-      if (!item) { showToast('شورتکات معتبر نیست.', 'error'); return; }
-      const actions = item.actions.map(function (raw) {
-        const a = cleanAction(raw);
-        if (a) delete a.requiredEdit;
-        return a;
-      }).filter(Boolean);
-      const saved = { title: item.title, subtitle: item.subtitle, icon: item.icon, size: item.size, theme: item.theme, category: inferCategory(item), actions: actions };
-      if (item.runtimeInput && item.runtimeInput.enabled) saved.runtimeInput = item.runtimeInput;
-      writeJSON(K_ITEM(id), saved);
-      const rawIndex = readJSON(K_INDEX, []);
-      const index = Array.isArray(rawIndex) ? rawIndex : [];
-      if (index.indexOf(id) < 0) index.push(id);
-      writeJSON(K_INDEX, index);
-      writeJSON(K_ORDER, loadItems().map(function (x) { return x.id; }));
-      pendingImport = null;
-      closeSheets();
-      renderAll();
-      showToast('شورتکات به تَپ‌کارت اضافه شد', 'success');
-    }
-    function handleHashImport() {
-      const href = String(location.href || '');
-      if (href.indexOf('#shortcut=') < 0) return;
-      let item = null;
-      let error = '';
-      try { item = parseImportItem(href); } catch (err) { error = err && err.message ? err.message : 'لینک شورتکات معتبر نیست.'; }
-      try {
-        if (window.history && typeof window.history.replaceState === 'function') {
-          window.history.replaceState(null, '', location.pathname + (location.search || ''));
-        }
-      } catch (err) { /* some webviews do not allow history edits */ }
-      if (!item) { showToast(error, 'error'); return; }
-      hideRunPanel();
-      closeSheets();
-      pendingImport = item;
-      renderImportPreview(item);
-      openSheet(importSheet);
-    }
-
-    function deleteShortcut(id) {
-      if (!id) return;
-      if (BUILTIN_MAP.has(id)) {
-        writeRaw(K_DELETED(id), '1');
-        removeRaw(K_ITEM(id));
-      } else {
-        removeRaw(K_ITEM(id));
-        const rawIndex = readJSON(K_INDEX, []);
-        const index = Array.isArray(rawIndex) ? rawIndex : [];
-        writeJSON(K_INDEX, index.filter(function (x) { return x !== id; }));
-      }
-      removeRaw(K_ENABLED(id));
-      if (activeTimer && activeTimer.itemId === id) resetTimer(id, true);
-      items = loadItems();
-      writeJSON(K_ORDER, items.map(function (item) { return item.id; }));
-      manageId = null;
-      manageDeleteArmed = false;
-      builderDeleteArmed = false;
-      closeSheets();
-      renderAll();
-      showToast('شورتکات حذف شد');
-    }
-
-    /* ------------------------------ Manage ------------------------------- */
-    function renderManage() {
-      if (!manageId) { closeSheets(); return; }
-      const item = items.find(function (x) { return x.id === manageId; });
-      if (!item) { closeSheets(); return; }
-      const index = items.findIndex(function (x) { return x.id === manageId; });
-      const last = items.length - 1;
-      const cat = categoryOf(item);
-      let html = '<div class="manage-preview theme-' + esc(item.theme || 'indigo') + '">' +
-        '<span class="preview-icon">' + iconMarkup(item.icon) + '</span>' +
-        '<div><h3>' + esc(item.title) + '</h3><p>' + esc(summaryText(item)) + '</p>' +
-        '<div class="manage-preview-sub">' + catBadge(cat.id) + '<span>' + esc(cat.label) + '</span>' +
-        (item.runtimeInput && item.runtimeInput.enabled ? '<span>· با ورودی هنگام اجرا</span>' : '') + '</div></div>' +
-      '</div>';
-      html += '<div class="manage-row">' +
-        '<div class="manage-row-copy"><strong>فعال باشد</strong><p>در حالت عادی نمایش داده شود.</p></div>' +
-        '<button class="switch" type="button" role="switch" aria-checked="' + (item.enabled ? 'true' : 'false') + '" aria-label="فعال یا غیرفعال کردن شورتکات" data-manage-toggle></button>' +
-      '</div>';
-      html += '<div class="manage-row">' +
-        '<div class="manage-row-copy"><strong>ترتیب</strong><p>جای کارت را در گرید عوض کن.</p></div>' +
-        '<div class="order-btns">' +
-          '<button class="order-btn" type="button" data-manage-move="-1"' + (index <= 0 ? ' disabled' : '') + '>' + icon('chevronRight') + ' قبلی</button>' +
-          '<button class="order-btn" type="button" data-manage-move="1"' + (index >= last ? ' disabled' : '') + '>بعدی ' + icon('chevronLeft') + '</button>' +
-        '</div>' +
-      '</div>';
-      html += '<div class="manage-actions">' +
-        '<button class="btn primary" type="button" data-manage-edit>' + icon('edit') + ' ویرایش شورتکات</button>' +
-        (IS_PWA ? '<button class="btn secondary" type="button" data-manage-share>' + icon('share') + ' کارت اشتراک + QR با دوستان</button>' : '') +
-        '<button class="btn secondary" type="button" data-manage-copy-json>' + icon('copy') + ' کپی کد شورتکات (JSON)</button>' +
-        '<button class="btn danger-ghost" type="button" data-manage-delete>حذف شورتکات</button>' +
-      '</div>';
-      if (IS_PWA) {
-        html += '<p class="hint">دوستت با باز کردن لینک، همین کارت را می‌بیند و با یک لمس به تَپ‌کارت اضافه می‌کند.</p>';
-      } else {
-        html += '<p class="hint">برای فرستادن به دوستان، نسخه PWA تَپ‌کارت را با آن‌ها به اشتراک بگذار و این کد را در «ورود شورتکات» بچسبان.</p>';
-      }
-      if (manageDeleteArmed) {
-        html += '<div class="delete-confirm"><p>این شورتکات از دستگاه حذف شود؟ ' + (item.isBuiltin ? 'شورتکات پیش‌فرض با «بازنشانی همه» برمی‌گردد.' : 'این کار قابل برگشت نیست.') + '</p>' +
-          '<div class="confirm-btns"><button class="btn danger" type="button" data-manage-delete-confirm>بله، حذف کن</button><button class="btn secondary" type="button" data-manage-cancel-delete>انصراف</button></div></div>';
-      }
-      manageBody.innerHTML = html;
-    }
-    function openManage(id) {
-      const item = items.find(function (x) { return x.id === id; });
-      if (!item) return;
-      disarmResetAll();
-      hideRunPanel();
-      manageId = id;
-      manageDeleteArmed = false;
-      renderManage();
-      const manageScroller = manageSheet.querySelector('.sheet-body');
-      if (manageScroller) manageScroller.scrollTop = 0;
-      openSheet(manageSheet);
-    }
-    function moveShortcut(id, delta) {
-      const ids = items.map(function (item) { return item.id; });
-      const from = ids.indexOf(id);
-      const to = from + delta;
-      if (from < 0 || to < 0 || to >= ids.length) return;
-      const tmp = ids[from];
-      ids[from] = ids[to];
-      ids[to] = tmp;
-      writeJSON(K_ORDER, ids);
-      items = loadItems();
-      renderAll();
-      renderManage();
-    }
-
-    /* --------------------------- Reset / arrange ------------------------- */
-    function disarmResetAll() {
-      resetAllArmed = false;
-      resetAllBtn.classList.remove('is-armed');
-      resetAllBtn.textContent = 'بازنشانی همه';
-    }
-    function resetAllShortcuts() {
-      const keys = [];
-      try {
-        for (let i = 0; i < localStorage.length; i++) {
-          const key = localStorage.key(i);
-          if (key && key.indexOf(PREFIX) === 0) keys.push(key);
-        }
-      } catch (e) { /* ignore */ }
-      keys.forEach(removeRaw);
-      Array.from(mem.keys()).forEach(function (key) { if (key.indexOf(PREFIX) === 0) mem.delete(key); });
-      clearTimeout(doneAutoTimer);
-      activeTimer = null;
-      saveTimerState();
-      arrangeMode = false;
-      manageId = null;
-      closeSheets();
-      renderAll();
-      showToast('همه شورتکات‌ها به حالت اولیه برگشتند', 'success');
-    }
-    function toggleArrange() {
-      arrangeMode = !arrangeMode;
-      disarmResetAll();
-      if (arrangeMode) hideRunPanel();
-      renderAll();
-      if (arrangeMode) showToast('روی هر کارت بزن تا مدیریت، جابه‌جایی یا فعال‌سازی‌اش را انجام بدهی.');
-    }
-
-    /* ------------------------------ Actions ------------------------------ */
-    function interpolate(template, ctx) {
-      let out = String(template === null || template === undefined ? '' : template).replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, function (match, key) {
-        if (contextValue(key, ctx) !== undefined) return contextValue(key, ctx);
-        return '';
-      });
-      out = out.replace(/\{(clipboard|time|date|location|input|title|webhook|latitude|longitude)\}/g, function (match, key) {
-        const value = contextValue(key, ctx);
-        return value === undefined ? match : value;
-      });
-      return out;
-    }
-    function contextValue(key, ctx) {
-      if (ctx && ctx[key] !== undefined && ctx[key] !== null) return String(ctx[key]);
-      if (key === 'time') return currentTimeText();
-      if (key === 'date') return currentDateText();
-      return undefined;
-    }
-    function normalizePhone(raw) {
-      let value = normalizeDigits(raw).replace(/[^\d+]/g, '');
-      if (value.indexOf('+') > 0) value = value.replace(/\+/g, '');
-      return value;
-    }
-    function cleanTelegramRaw(raw) {
-      let value = normalizeDigits(raw).trim();
-      if (!value) return '';
-      value = value.replace(/^https?:\/\/(?:www\.)?(?:t\.me|telegram\.me)\//i, '').replace(/^tg:\/\/resolve\?domain=/i, '');
-      return value.replace(/[?#].*$/, '').replace(/^@+/, '').replace(/\/+$/, '');
-    }
-    function normalizeTelegramTarget(raw) {
-      const value = cleanTelegramRaw(raw);
-      if (!value) return '';
-      if (/^[+\d][\d\s\-()]*$/.test(value)) {
-        const digits = value.replace(/\D/g, '');
-        return digits ? '+' + digits.replace(/^00/, '') : '';
-      }
-      return value.replace(/[^A-Za-z0-9_]/g, '');
-    }
-    function isValidTelegramTarget(raw) {
-      const value = cleanTelegramRaw(raw);
-      if (!value) return true;
-      if (/^[+\d][\d\s\-()]*$/.test(value)) return value.replace(/\D/g, '').length >= 5;
-      return /^[A-Za-z][A-Za-z0-9_]{2,31}$/.test(value);
-    }
-    function normalizeExternalUrl(raw) {
-      let value = String(raw || '').trim();
-      if (!value) throw new Error('نشانی خالی است.');
-      if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = 'https://' + value;
-      const scheme = (value.match(/^([a-z][a-z0-9+.-]*):/i) || [])[1].toLowerCase();
-      if (['javascript', 'data', 'file', 'vbscript'].indexOf(scheme) >= 0) throw new Error('این نوع نشانی مجاز نیست.');
-      if (scheme === 'http' || scheme === 'https') {
-        try { new URL(value); } catch (e) { throw new Error('نشانی معتبر نیست.'); }
-      } else if (!value.slice(scheme.length + 1).length) {
-        throw new Error('نشانی معتبر نیست.');
-      }
-      return value;
-    }
-    function openExternalHref(href) {
-      const isHttp = /^https?:/i.test(href);
-      nativeLink.href = href;
-      nativeLink.target = isHttp ? '_blank' : '_self';
-      nativeLink.rel = 'noopener noreferrer';
-      try { nativeLink.click(); } catch (e) { /* the fallback link in the panel remains */ }
-    }
-    function legacyCopy(text) {
+  /* ------------------------------------------------------------
+     6. Sheet + toast primitives
+     ------------------------------------------------------------ */
+  let sheetOpen = false;
+  function openSheet(html, onReady) {
+    const root = document.getElementById('sheetRoot');
+    root.innerHTML = '<div class="overlay" data-overlay><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>';
+    const overlay = root.firstElementChild;
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeSheet(); });
+    requestAnimationFrame(() => requestAnimationFrame(() => overlay.classList.add('open')));
+    sheetOpen = true;
+    if (onReady) onReady(overlay);
+    return overlay;
+  }
+  function closeSheet() {
+    const root = document.getElementById('sheetRoot');
+    const overlay = $('[data-overlay]', root);
+    if (!overlay) return;
+    overlay.classList.remove('open');
+    sheetOpen = false;
+    setTimeout(() => { if (root.firstElementChild === overlay) root.innerHTML = ''; }, 220);
+  }
+  function sheetHead(title, sub) {
+    return '<div class="sheet-handle"></div><div class="sheet-head"><div><div class="sheet-title">' + esc(title) + '</div>' + (sub ? '<div class="sheet-sub">' + esc(sub) + '</div>' : '') + '</div><button type="button" class="sheet-close" data-close aria-label="' + esc(t('close')) + '">' + icon('x') + '</button></div>';
+  }
+  function toast(msg) {
+    const root = document.getElementById('toastRoot');
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    root.appendChild(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 280); }, 2000);
+  }
+  async function copyText(text) {
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch (e) {
       try {
         const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.setAttribute('readonly', '');
-        ta.style.position = 'fixed';
-        ta.style.top = '0';
-        ta.style.left = '-9999px';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        try { ta.focus({ preventScroll: true }); } catch (e) { ta.focus(); }
-        ta.select();
-        ta.setSelectionRange(0, ta.value.length);
-        let ok = false;
-        try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-        ta.remove();
-        return ok;
-      } catch (e) { return false; }
-    }
-    async function copyText(text) {
-      // On the Pickle mini-app screen the async clipboard API is absent; the PWA build
-      // injects window.__bentoClipboardWrite. Everything else uses execCommand and, if
-      // that is refused, a selectable text sheet the user can long-press to copy.
-      if (typeof window.__bentoClipboardWrite === 'function') {
-        try {
-          await window.__bentoClipboardWrite(text);
-          return true;
-        } catch (e) { /* fall through to the WebView-friendly fallback */ }
-      }
-      return legacyCopy(text);
-    }
-    function openCopyFallback(text) {
-      copyFallbackText.value = text;
-      openSheet(copySheet);
-      setTimeout(function () {
-        try { copyFallbackText.focus(); copyFallbackText.select(); copyFallbackText.setSelectionRange(0, copyFallbackText.value.length); } catch (e) {}
-      }, 120);
-    }
-    function shareText(text, title) {
-      return new Promise(function (resolve) {
-        if (navigator.share) {
-          navigator.share({ title: title, text: text }).then(function () {
-            resolve('shared');
-          }).catch(function (err) {
-            if (err && err.name === 'AbortError') { resolve('aborted'); return; }
-            copyText(text).then(function (ok) { resolve(ok ? 'copied' : 'copy-failed'); });
-          });
-        } else {
-          copyText(text).then(function (ok) { resolve(ok ? 'copied' : 'copy-failed'); });
-        }
-      });
-    }
-    function speakText(text) {
-      if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') return false;
-      try {
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'fa-IR';
-        utter.rate = 1;
-        utter.pitch = 1;
-        utter.onerror = function () { showToast('خواندن متن با صدا در این دستگاه ممکن نشد.', 'error'); };
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utter);
+        ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
         return true;
-      } catch (e) { return false; }
+      } catch (e2) { return false; }
     }
-    function getLocation() {
-      return new Promise(function (resolve, reject) {
-        if (!navigator.geolocation) { reject(new Error('موقعیت مکانی در این مرورگر پشتیبانی نمی‌شود.')); return; }
-        navigator.geolocation.getCurrentPosition(function (pos) {
-          resolve({ lat: Number(pos.coords.latitude).toFixed(6), lon: Number(pos.coords.longitude).toFixed(6) });
-        }, function (err) {
-          let message = 'موقعیت مکانی در دسترس نیست.';
-          if (err && err.code === 1) message = 'اجازه موقعیت مکانی داده نشد.';
-          else if (err && err.code === 3) message = 'زمان گرفتن موقعیت تمام شد.';
-          reject(new Error(message));
-        }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
-      });
-    }
-    function looksLikeJson(text) {
-      const s = String(text || '').trim();
-      if (!s || (s.charAt(0) !== '{' && s.charAt(0) !== '[')) return false;
-      try { JSON.parse(s); return true; } catch (e) { return false; }
-    }
-    async function sendWebhook(action, ctx) {
-      const url = interpolate(action.url, ctx).trim();
-      const method = ['GET', 'POST', 'PUT', 'PATCH'].indexOf(action.method) >= 0 ? action.method : 'POST';
-      const body = action.body ? interpolate(action.body, ctx) : '';
-      let headers = {};
-      if (action.headers && String(action.headers).trim()) {
-        try {
-          const parsed = JSON.parse(action.headers);
-          if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad');
-          Object.keys(parsed).forEach(function (key) { headers[String(key)] = String(parsed[key]); });
-        } catch (e) { throw new Error('سربرگ‌های وب‌هوک JSON معتبر نیستند.'); }
-      }
-      if (IS_PWA) {
-        if (action.noCors) {
-          if (method !== 'GET' && method !== 'POST') throw new Error('ارسال بدون خواندن پاسخ فقط با GET یا POST کار می‌کند.');
-          const controller = new AbortController();
-          const timer = setTimeout(function () { controller.abort(); }, 9000);
-          try {
-            const opts = { method: method, mode: 'no-cors', signal: controller.signal };
-            if (method === 'POST' && body) opts.body = body;
-            await fetch(url, opts);
-            ctx.webhook = 'ارسال شد';
-            return { status: 0, statusText: '', elapsed_ms: 0, preview: '', truncated: false, url: url, method: method, note: 'ارسال شد؛ پاسخ به‌دلیل CORS خوانده نشد' };
-          } catch (err) {
-            if (err && err.name === 'AbortError') throw new Error('زمان انتظار وب‌هوک تمام شد.');
-            throw new Error('ارسال وب‌هوک از مرورگر ناموفق بود.');
-          } finally { clearTimeout(timer); }
-        }
-        const controller = new AbortController();
-        const timer = setTimeout(function () { controller.abort(); }, 9500);
-        const started = (window.performance && window.performance.now) ? window.performance.now() : Date.now();
-        try {
-          const opts = { method: method, headers: Object.assign({}, headers), signal: controller.signal };
-          if (method !== 'GET' && body) {
-            const hasType = Object.keys(opts.headers).some(function (key) { return key.toLowerCase() === 'content-type'; });
-            if (!hasType) opts.headers['Content-Type'] = looksLikeJson(body) ? 'application/json' : 'text/plain; charset=utf-8';
-            opts.body = body;
-          }
-          const res = await fetch(url, opts);
-          const text = await res.text().catch(function () { return ''; });
-          const elapsed = Math.round(((window.performance && window.performance.now) ? window.performance.now() : Date.now()) - started);
-          const result = {
-            ok: res.ok, status: res.status, statusText: res.statusText || '', elapsed_ms: elapsed,
-            preview: text.slice(0, 1500), truncated: text.length > 1500, url: res.url || url, method: method,
-            note: toFa(res.status) + ' · ' + toFa(elapsed) + 'ms'
-          };
-          ctx.webhook = text.slice(0, 300) || String(res.status);
-          if (!res.ok) {
-            const err = new Error('وب‌هوک با وضعیت ' + toFa(res.status) + ' پاسخ داد.');
-            err.webhookResult = result;
-            throw err;
-          }
-          return result;
-        } catch (err) {
-          if (err && err.webhookResult) throw err;
-          if (err && err.name === 'AbortError') throw new Error('زمان انتظار وب‌هوک تمام شد.');
-          throw new Error('وب‌هوک از مرورگر ارسال نشد؛ معمولاً سرور CORS را باز نکرده یا اینترنت قطع است. برای وب‌هوک‌های بدون CORS گزینه «ارسال بدون خواندن پاسخ» را روشن کن، یا از نسخه مینی‌اپ استفاده کن.');
-        } finally { clearTimeout(timer); }
-      }
-      const res = await fetch('api/webhook', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: url, method: method, body: body, headers: headers })
-      });
-      const data = await res.json().catch(function () { return { ok: false, error: 'پاسخ نامعتبر از سرور مینی‌اپ.' }; });
-      if (!res.ok || data.ok === false) {
-        const err = new Error(data.error || 'ارسال وب‌هوک ناموفق بود.');
-        if (data && typeof data === 'object' && data.status) err.webhookResult = data;
-        throw err;
-      }
-      const result = {
-        ok: true,
-        status: data.status,
-        statusText: data.statusText || '',
-        elapsed_ms: data.elapsed_ms || 0,
-        preview: data.preview || '',
-        truncated: !!data.truncated,
-        url: data.url || url,
-        method: data.method || method,
-        note: toFa(data.status) + ' · ' + toFa(data.elapsed_ms || 0) + 'ms'
-      };
-      ctx.webhook = String(data.preview || data.status || '').slice(0, 300);
-      return result;
-    }
+  }
 
-    /* ---------------------------- Run HUD -------------------------------- */
-    function hideRunPanel() {
-      clearTimeout(runHideTimer);
-      runPanel.hidden = true;
-      runPanel.classList.remove('is-running', 'is-ok', 'is-err');
-      document.body.classList.remove('hud-overlay');
-    }
-    function setStepState(stepEl, state, note) {
-      if (!stepEl) return;
-      stepEl.classList.remove('running', 'ok', 'err', 'skip');
-      stepEl.classList.add(state);
-      const iconEl = stepEl.querySelector('.step-icon');
-      if (iconEl) {
-        if (state === 'running') iconEl.textContent = '';
-        else iconEl.textContent = state === 'ok' ? '✓' : state === 'err' ? '!' : state === 'skip' ? '–' : '';
-      }
-      const noteEl = stepEl.querySelector('.step-note');
-      if (noteEl) noteEl.textContent = note ? ' · ' + note : '';
-      if (state === 'running' && stepEl.scrollIntoView) {
-        try { stepEl.scrollIntoView({ block: 'nearest' }); } catch (e) {}
-      }
-    }
-    function updateHudProgress(done, total, state) {
-      const t = Math.max(1, Number(total) || 1);
-      const d = Math.max(0, Math.min(t, Number(done) || 0));
-      if (hudProgressBar) hudProgressBar.style.width = (d / t * 100) + '%';
-      if (hudOrbText) {
-        if (state === 'ok') hudOrbText.textContent = '✓';
-        else if (state === 'err') hudOrbText.textContent = '!';
-        else hudOrbText.textContent = toFa(d) + '/' + toFa(t);
-      }
-      if (hudRing) {
-        const c = 2 * Math.PI * 19;
-        hudRing.style.strokeDasharray = String(c);
-        hudRing.style.strokeDashoffset = String(c * (1 - d / t));
+  /* ------------------------------------------------------------
+     7. Run engine + compact HUD banner
+     ------------------------------------------------------------ */
+  let runToken = null;
+  let runTimer = null;
+  let hudHideTimer = null;
+
+  function hudEl() { return document.getElementById('hud'); }
+  function sleep(ms) {
+    return new Promise((resolve) => {
+      const tok = runToken;
+      runTimer = setTimeout(() => { if (runToken === tok) resolve(true); else resolve(false); }, ms);
+    });
+  }
+  function stopRun(silent) {
+    if (runTimer) { clearTimeout(runTimer); runTimer = null; }
+    if (hudHideTimer) { clearTimeout(hudHideTimer); hudHideTimer = null; }
+    runToken = null;
+    if (!silent) {
+      const hud = hudEl();
+      if (hud.classList.contains('show')) {
+        hud.classList.remove('hud-done');
+        $('.hud-status', hud).textContent = t('stopped');
+        $('.hud-action', hud).innerHTML = icon('check', 'hud-check');
+        hudHideTimer = setTimeout(() => hud.classList.remove('show'), 800);
       }
     }
-    function setHudOutput(text, ltr) {
-      const value = String(text === null || text === undefined ? '' : text);
-      if (!value.trim()) return;
-      lastRunResult = value;
-      lastRunResultLtr = !!ltr;
-      if (!hudOutput || !runOutputText) return;
-      hudOutput.hidden = false;
-      runOutputText.textContent = value;
-      runOutputText.title = value;
-      runOutputText.classList.toggle('is-ltr', !!ltr);
+  }
+  function renderHud(sc, idx, total, statusText, done, pct) {
+    const hud = hudEl();
+    const glyph = sc.icon || 'bolt';
+    const tint = sc.tint || 'sky';
+    hud.className = 'hud show' + (done ? ' hud-done' : '');
+    hud.innerHTML =
+      badgeHTML(glyph, tint, 'badge-sm') +
+      '<div class="hud-info">' +
+        '<div class="hud-name">' + esc(L(sc.name)) + '</div>' +
+        '<div class="hud-status">' + esc(statusText) + '</div>' +
+        '<div class="hud-track"><div class="hud-fill" style="width:' + (pct || 0) + '%"></div></div>' +
+      '</div>' +
+      '<button type="button" class="hud-action" data-hud="' + (done ? 'close' : 'stop') + '" aria-label="' + esc(done ? t('close') : t('stop')) + '">' + icon(done ? 'check' : 'stop', done ? 'hud-check' : '') + '</button>';
+  }
+  async function runShortcut(sc) {
+    if (!sc) return;
+    stopRun(true);
+    runToken = {};
+    const actions = sc.actions || [];
+    if (!actions.length) {
+      renderHud(sc, 0, 0, t('runDone'), true, 100);
+      hudHideTimer = setTimeout(() => hudEl().classList.remove('show'), 1800);
+      return;
     }
-    function openRunPanel(item) {
-      clearTimeout(runHideTimer);
-      runPanel.hidden = false;
-      runPanel.classList.remove('is-ok', 'is-err');
-      runPanel.classList.add('is-running');
-      runEyebrow.textContent = 'در حال اجرا';
-      runTitle.textContent = item.title;
-      runSteps.innerHTML = '';
-      runExtra.innerHTML = '';
-      hudOutput.hidden = true;
-      hudActions.hidden = true;
-      if (runOutputText) runOutputText.textContent = '';
-      lastRunResult = '';
-      lastRunResultLtr = false;
-      runStepEls = [];
-      updateHudProgress(0, item.actions.length, 'run');
-      item.actions.forEach(function (action) {
-        const row = document.createElement('div');
-        row.className = 'run-step';
-        const ic = document.createElement('span');
-        ic.className = 'step-icon';
-        const body = document.createElement('div');
-        body.className = 'step-body';
-        const strong = document.createElement('strong');
-        strong.textContent = STEP_LABELS[action.type] || 'اکشن';
-        const note = document.createElement('span');
-        note.className = 'step-note';
-        body.appendChild(strong);
-        body.appendChild(note);
-        row.appendChild(ic);
-        row.appendChild(body);
-        runSteps.appendChild(row);
-        runStepEls.push(row);
-      });
+    for (let i = 0; i < actions.length; i++) {
+      const act = actions[i];
+      renderHud(sc, i, actions.length, truncate(plainSentence(act), 52), false, Math.round((i / actions.length) * 100));
+      const ok = await sleep(680);
+      if (!ok) return;
+      if (act.type === 'copy') { try { await navigator.clipboard.writeText(pv((act.params || {}).text)); } catch (e) { /* ignore */ } }
     }
-    function registerFallbackLink(href, label) {
-      const a = document.createElement('a');
-      a.className = 'run-link';
-      a.href = href;
-      a.target = /^https?:/i.test(href) ? '_blank' : '_self';
-      a.rel = 'noopener noreferrer';
-      a.innerHTML = icon('external') + '<span>' + esc(label) + '</span>';
-      runExtra.appendChild(a);
+    renderHud(sc, actions.length, actions.length, t('runDone') + ' · ' + t('actionsCount', { n: nd(actions.length) }), true, 100);
+    const tok = runToken;
+    hudHideTimer = setTimeout(() => { if (runToken === tok) hudEl().classList.remove('show'); }, 2200);
+  }
+  function initHud() {
+    document.getElementById('hud').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-hud]');
+      if (!btn) return;
+      if (btn.getAttribute('data-hud') === 'stop') stopRun(false);
+      else { hudEl().classList.remove('show'); }
+    });
+  }
+
+  /* ------------------------------------------------------------
+     8. Chrome: topbar, tabs, preferences
+     ------------------------------------------------------------ */
+  function applyPrefs() {
+    const html = document.documentElement;
+    html.lang = state.lang;
+    html.dir = state.lang === 'fa' ? 'rtl' : 'ltr';
+    html.dataset.theme = state.theme;
+    const meta = document.getElementById('metaTheme');
+    if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#0B0B0F' : '#F5F7FA');
+    document.title = state.lang === 'fa' ? 'تَپ‌کارت — TapCard v3' : 'TapCard v3 — Shortcuts';
+    $('#brandName').textContent = 'TapCard';
+    $('#langFa').setAttribute('aria-pressed', state.lang === 'fa' ? 'true' : 'false');
+    $('#langEn').setAttribute('aria-pressed', state.lang === 'en' ? 'true' : 'false');
+    const tb = $('#themeBtn');
+    tb.innerHTML = icon(state.theme === 'dark' ? 'sun' : 'moon');
+    tb.setAttribute('aria-label', state.lang === 'fa' ? (state.theme === 'dark' ? 'حالت روز' : 'حالت شب') : (state.theme === 'dark' ? 'Switch to day mode' : 'Switch to night mode'));
+    tb.title = tb.getAttribute('aria-label');
+  }
+  function renderTopbar() {
+    const av = $('#accountAvatar');
+    const label = $('#accountLabel');
+    if (social.session) {
+      const name = social.session.displayName || social.session.username;
+      av.textContent = name.trim().charAt(0) || '?';
+      av.className = 'avatar avatar-sm';
+      label.textContent = '@' + social.session.username;
+    } else {
+      av.innerHTML = icon('user');
+      av.className = 'avatar avatar-sm avatar-steel';
+      av.style.color = 'rgba(255,255,255,.9)';
+      av.firstElementChild.style.width = '16px';
+      av.firstElementChild.style.height = '16px';
+      label.textContent = t('signIn');
     }
-    function addWebhookDetail(result) {
-      if (!result) return;
-      const details = document.createElement('details');
-      details.className = 'run-details';
-      const summary = document.createElement('summary');
-      summary.textContent = result.status
-        ? 'پاسخ وب‌هوک · ' + toFa(result.status) + ' ' + (result.statusText || '')
-        : 'نتیجه وب‌هوک';
-      const pre = document.createElement('pre');
-      let text = result.preview || '';
-      if (!text) text = result.error || (result.status ? 'وضعیت ' + toFa(result.status) : 'پاسخی برای نمایش نیست.');
-      if (result.truncated) text += '\n… (پاسخ کوتاه شد)';
-      pre.textContent = text;
-      details.appendChild(summary);
-      details.appendChild(pre);
-      runExtra.appendChild(details);
+    $('#accountBtn').setAttribute('aria-label', t('yourAccount'));
+  }
+  function renderTabs() {
+    const tabs = [
+      { id: 'library', icon: 'grid', label: t('library') },
+      { id: 'gallery', icon: 'sparkles', label: t('gallery') },
+      { id: 'friends', icon: 'users', label: t('friends') }
+    ];
+    const nav = document.getElementById('tabbar');
+    const pending = social.session ? social.shared.filter((s) => s.kind === 'task' && !s.done).length : 0;
+    nav.innerHTML = tabs.map((tb) =>
+      '<button type="button" class="tab-btn" data-tab="' + tb.id + '" role="tab" aria-selected="' + (state.view === 'tabs' && state.tab === tb.id ? 'true' : 'false') + '">' +
+        icon(tb.icon) + '<span>' + esc(tb.label) + '</span>' +
+        (tb.id === 'friends' && pending > 0 ? '<span class="tab-badge">' + esc(nd(pending)) + '</span>' : '') +
+      '</button>'
+    ).join('');
+  }
+  function navigate(route) {
+    if (('#/' + route) === location.hash) { render(); return; }
+    location.hash = '#/' + route;
+  }
+
+  /* ------------------------------------------------------------
+     9. Library view
+     ------------------------------------------------------------ */
+  function filteredShortcuts() {
+    const q = state.query.trim().toLowerCase();
+    if (!q) return shortcuts;
+    return shortcuts.filter((s) => ((s.name.fa || '') + ' ' + (s.name.en || '')).toLowerCase().indexOf(q) !== -1);
+  }
+  function tileHTML(s) {
+    return '<div class="tile" role="button" tabindex="0" data-run="' + esc(s.id) + '" aria-label="' + esc(t('run') + ' ' + L(s.name)) + '">' +
+      badgeHTML(s.icon, s.tint) +
+      '<button type="button" class="tile-menu" data-menu="' + esc(s.id) + '" aria-label="' + esc(t('options')) + '">' + icon('dots') + '</button>' +
+      '<div class="tile-title">' + esc(L(s.name)) + '</div>' +
+      '<div class="tile-meta">' + esc(t('actionsCount', { n: nd((s.actions || []).length) })) + '</div>' +
+    '</div>';
+  }
+  function libraryGridHTML() {
+    const list = filteredShortcuts();
+    let html = list.map(tileHTML).join('');
+    if (!list.length && state.query.trim()) {
+      html += '<div class="empty-note">' + esc(t('noResults')) + '</div>';
     }
-    function playRunFeedback(ok) {
-      try {
-        const ctx = ensureAudio();
-        if (ctx) {
-          const run = function () {
-            try {
-              const notes = ok ? [523.25, 659.25, 783.99] : [247, 196];
-              const t0 = ctx.currentTime + 0.01;
-              notes.forEach(function (freq, i) {
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.type = ok ? 'sine' : 'triangle';
-                osc.frequency.value = freq;
-                const s = t0 + i * (ok ? 0.07 : 0.13);
-                const e = s + (ok ? 0.22 : 0.2);
-                gain.gain.setValueAtTime(0.0001, s);
-                gain.gain.exponentialRampToValueAtTime(ok ? 0.12 : 0.1, s + 0.02);
-                gain.gain.exponentialRampToValueAtTime(0.0001, e);
-                osc.connect(gain);
-                gain.connect(ctx.destination);
-                osc.start(s);
-                osc.stop(e + 0.03);
-              });
-            } catch (e) { /* silent */ }
-          };
-          if (ctx.state === 'suspended') ctx.resume().then(run).catch(function () {});
-          else run();
-        }
-      } catch (e) { /* silent */ }
-      try { if (navigator.vibrate) navigator.vibrate(ok ? [35, 40, 70] : [80, 60, 80]); } catch (e) { /* ignore */ }
-    }
-    function finishRunPanel(failed, skippedAny, single) {
-      runPanel.classList.remove('is-running');
-      runPanel.classList.add(failed ? 'is-err' : 'is-ok');
-      runEyebrow.textContent = failed ? 'متوقف شد' : (skippedAny ? 'انجام شد، با هشدار' : 'انجام شد');
-      if (hudActions) {
-        hudActions.hidden = false;
-        runCopyAction.hidden = !lastRunResult;
-        runShareAction.hidden = !lastRunResult;
-        runAgainAction.hidden = !!single || !lastRunItemId;
+    html += '<button type="button" class="tile tile-new" data-new="1" aria-label="' + esc(t('newShortcut')) + '">' +
+      '<span class="new-plus">' + icon('plus') + '</span>' +
+      '<span class="tile-title">' + esc(t('newShortcut')) + '</span>' +
+    '</button>';
+    return html;
+  }
+  function renderLibrary(main) {
+    main.innerHTML =
+      '<div class="page-head"><h1 class="page-title">' + esc(t('library')) + '</h1></div>' +
+      '<div class="search-box">' + icon('search') + '<input id="searchInput" type="search" autocomplete="off" placeholder="' + esc(t('searchPlaceholder')) + '" value="' + esc(state.query) + '" aria-label="' + esc(t('searchPlaceholder')) + '"></div>' +
+      '<div class="grid" id="libGrid">' + libraryGridHTML() + '</div>' +
+      '<p class="footnote">' + esc(t('footnote')) + '</p>';
+
+    const grid = $('#libGrid', main);
+    const input = $('#searchInput', main);
+    input.addEventListener('input', () => {
+      state.query = input.value;
+      grid.innerHTML = libraryGridHTML();
+    });
+    grid.addEventListener('click', (e) => {
+      const menuBtn = e.target.closest('[data-menu]');
+      if (menuBtn) { e.stopPropagation(); openTileMenu(menuBtn.getAttribute('data-menu')); return; }
+      const newBtn = e.target.closest('[data-new]');
+      if (newBtn) { createShortcut(); return; }
+      const tile = e.target.closest('[data-run]');
+      if (tile) { const s = getShortcut(tile.getAttribute('data-run')); if (s) runShortcut(s); }
+    });
+    grid.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      const tile = e.target.closest('[data-run]');
+      if (tile && e.target === tile) { e.preventDefault(); const s = getShortcut(tile.getAttribute('data-run')); if (s) runShortcut(s); }
+    });
+  }
+  function createShortcut() {
+    const s = { id: uid('sc'), icon: 'bolt', tint: 'sky', name: mkName(t('untitled'), STR.en.untitled), actions: [] };
+    shortcuts.unshift(s);
+    saveShortcuts();
+    navigate('editor/' + s.id);
+  }
+  function openTileMenu(id) {
+    const s = getShortcut(id);
+    if (!s) return;
+    const row = (act, ic, label, extra) =>
+      '<button type="button" class="opt-row" data-tmenu="' + act + '"' + (extra || '') + '><span class="opt-row-ico">' + icon(ic) + '</span><span class="opt-main"><span class="opt-title">' + esc(label) + '</span></span></button>';
+    const html = sheetHead(L(s.name), t('actionsCount', { n: nd((s.actions || []).length) })) +
+      '<div class="opt-list">' +
+        row('edit', 'pencil', t('edit')) +
+        row('dup', 'copy', t('duplicate')) +
+        row('share', 'share', t('shareWithFriend')) +
+        row('del', 'trash', t('delete')) +
+      '</div>';
+    const overlay = openSheet(html);
+    overlay.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-tmenu]');
+      if (!b) return;
+      const act = b.getAttribute('data-tmenu');
+      closeSheet();
+      if (act === 'edit') { navigate('editor/' + id); }
+      else if (act === 'dup') {
+        const copy = clone(s); copy.id = uid('sc'); copy.name = { fa: LnameFor(s, 'fa'), en: LnameFor(s, 'en') };
+        (copy.actions || []).forEach((a) => { a.id = uid('a'); });
+        shortcuts.unshift(copy); saveShortcuts(); toast(t('duplicated')); render();
+      } else if (act === 'share') { openShareShortcutSheet(id); }
+      else if (act === 'del') {
+        shortcuts = shortcuts.filter((x) => x.id !== id);
+        saveShortcuts();
+        if (suiteEditingId() === id) navigate('library');
+        toast(t('deleted')); render();
       }
-      playRunFeedback(!failed);
-      const delay = failed ? 14000 : (single ? 8000 : (lastRunResult || runExtra.children.length ? 12000 : 6500));
-      clearTimeout(runHideTimer);
-      runHideTimer = setTimeout(hideRunPanel, delay);
-    }
-    function itemNeedsClipboard(item) {
-      return item.actions.some(function (a) {
-        const bag = [a.text, a.body, a.url, a.label].filter(Boolean).join(' ');
-        return /\{\{\s*clipboard\s*\}\}|\{clipboard\}/.test(bag);
-      });
-    }
-    async function prepareRunContext(item, inputValue) {
-      const ctx = {
-        title: item.title,
-        input: inputValue === null || inputValue === undefined ? '' : String(inputValue),
-        clipboard: '',
-        location: '',
-        webhook: '',
-        time: currentTimeText(),
-        date: currentDateText()
-      };
-      if (itemNeedsClipboard(item) && navigator.clipboard && typeof navigator.clipboard.readText === 'function' && window.isSecureContext) {
-        try {
-          const read = navigator.clipboard.readText();
-          const timeout = new Promise(function (resolve) { setTimeout(function () { resolve(''); }, 900); });
-          const value = await Promise.race([read.catch(function () { return ''; }), timeout]);
-          ctx.clipboard = typeof value === 'string' ? value : '';
-        } catch (e) { ctx.clipboard = ''; }
+    });
+  }
+  function LnameFor(s, lang) { return (s.name && s.name[lang]) || (s.name && s.name.fa) || ''; }
+  function suiteEditingId() { const m = /^#\/editor\/(.+)$/.exec(location.hash); return m ? decodeURIComponent(m[1]) : null; }
+
+  /* ------------------------------------------------------------
+     10. Editor view
+     ------------------------------------------------------------ */
+  function renderEditor(main, id) {
+    const s = getShortcut(id);
+    if (!s) { location.replace('#/library'); return; }
+    const actions = s.actions || [];
+    const cards = actions.map((a) => {
+      const spec = ACTIONS[a.type];
+      const glyph = spec ? spec.glyph : 'bolt';
+      const tint = spec ? spec.tint : 'steel';
+      return '<div class="act-card" data-actid="' + esc(a.id) + '">' +
+        badgeHTML(glyph, tint, 'badge-sm') +
+        '<div class="sentence">' + sentenceHTML(a) + '</div>' +
+        '<button type="button" class="act-del" data-delact="' + esc(a.id) + '" aria-label="' + esc(t('removeAction')) + '">' + icon('x') + '</button>' +
+      '</div>';
+    }).join('');
+
+    main.innerHTML =
+      '<div class="editor">' +
+        '<div class="ed-bar">' +
+          '<button type="button" class="icon-btn" data-ed="back" aria-label="' + esc(t('back')) + '">' + icon('chevron', 'dir-icon') + '</button>' +
+          '<button type="button" class="ed-done" data-ed="done">' + esc(t('done')) + '</button>' +
+        '</div>' +
+        '<div class="ed-hero">' +
+          '<button type="button" class="badge badge-lg tint-' + esc(s.tint) + '" data-ed="icon" aria-label="' + esc(t('chooseIcon')) + '">' + icon(s.icon) + '</button>' +
+          '<button type="button" class="ed-name" data-ed="rename"><span>' + esc(L(s.name)) + '</span>' + icon('pencil') + '</button>' +
+          '<span class="ed-meta">' + esc(t('actionsCount', { n: nd(actions.length) })) + '</span>' +
+        '</div>' +
+        (actions.length ? '<div class="act-list">' + cards + '</div>' : '<div class="ed-empty">' + esc(t('edEmpty')) + '</div>') +
+        '<button type="button" class="add-action" data-ed="add">' + icon('plus') + '<span>' + esc(t('addAction')) + '</span></button>' +
+        '<p class="footnote">' + esc(t('footnote')) + '</p>' +
+        '<button type="button" class="fab-run" data-ed="run" aria-label="' + esc(t('run')) + '">' + icon('play') + '</button>' +
+      '</div>';
+
+    const root = $('.editor', main);
+    root.addEventListener('click', (e) => {
+      const del = e.target.closest('[data-delact]');
+      if (del) {
+        s.actions = s.actions.filter((a) => a.id !== del.getAttribute('data-delact'));
+        saveShortcuts(); renderEditor(main, id); return;
       }
-      return ctx;
-    }
-    async function executeAction(action, ctx, item) {
-      switch (action.type) {
-        case 'copy': {
-          const text = interpolate(action.text, ctx);
-          if (!text.trim()) { const err = new Error('متنی برای کپی تنظیم نشده.'); err.needsEdit = true; throw err; }
-          const ok = await copyText(text);
-          if (!ok) { openCopyFallback(text); throw new Error('کپی خودکار ممکن نشد؛ متن را در پنجره انتخاب و کپی کن.'); }
-          ctx.clipboard = text;
-          ctx.last = text;
-          showToast('در کلیپ‌بورد کپی شد', 'success');
-          return { note: 'کپی شد' };
-        }
-        case 'open': {
-          const href = normalizeExternalUrl(interpolate(action.url, ctx));
-          ctx.last = href;
-          openExternalHref(href);
-          registerFallbackLink(href, 'اگر باز نشد، اینجا را لمس کن');
-          return { note: 'در حال باز شدن…' };
-        }
-        case 'call': {
-          const phone = normalizePhone(interpolate(action.phone, ctx));
-          if (phone.replace(/\D/g, '').length < 3) throw new Error('شماره تماس معتبر نیست.');
-          const href = 'tel:' + phone;
-          ctx.last = href;
-          openExternalHref(href);
-          registerFallbackLink(href, 'باز کردن شماره‌گیر');
-          return { note: phone };
-        }
-        case 'sms': {
-          const phone = normalizePhone(interpolate(action.phone, ctx));
-          const text = interpolate(action.text, ctx);
-          let href = 'sms:' + phone;
-          if (text) href += '?body=' + encodeURIComponent(text);
-          ctx.last = href;
-          openExternalHref(href);
-          registerFallbackLink(href, 'باز کردن اپ پیامک');
-          return { note: phone ? phone : 'انتخاب مخاطب در اپ پیامک' };
-        }
-        case 'whatsapp': {
-          const phone = normalizePhone(interpolate(action.phone, ctx)).replace(/\D/g, '');
-          const text = interpolate(action.text, ctx);
-          const href = 'https://wa.me/' + (phone || '') + (text ? '?text=' + encodeURIComponent(text) : '');
-          ctx.last = href;
-          openExternalHref(href);
-          registerFallbackLink(href, 'باز کردن واتساپ');
-          return { note: 'در حال باز شدن…' };
-        }
-        case 'telegram': {
-          const target = normalizeTelegramTarget(interpolate(action.username, ctx));
-          const text = interpolate(action.text, ctx);
-          let href = 'https://t.me/';
-          if (target) href += target + (text ? '?text=' + encodeURIComponent(text) : '');
-          else if (text) href = 'https://t.me/share/url?url=&text=' + encodeURIComponent(text);
-          ctx.last = href;
-          openExternalHref(href);
-          registerFallbackLink(href, 'باز کردن تلگرام');
-          return { note: target ? '@' + target : (text ? 'انتخاب مخاطب در تلگرام' : 'باز شدن تلگرام') };
-        }
-        case 'timer': {
-          const minutes = Math.round(clampNumber(action.minutes, 1, 180, 25));
-          const label = interpolate(action.label, ctx).trim() || item.title;
-          startTimer(minutes, label, item.id);
-          ctx.last = toFa(minutes) + ' دقیقه';
-          return { note: toFa(minutes) + ' دقیقه' };
-        }
-        case 'location': {
-          const pos = await getLocation();
-          const link = 'https://maps.google.com/?q=' + pos.lat + ',' + pos.lon;
-          ctx.location = link;
-          ctx.latitude = pos.lat;
-          ctx.longitude = pos.lon;
-          ctx.last = link;
-          return { note: 'موقعیت گرفته شد' };
-        }
-        case 'share': {
-          const text = interpolate(action.text, ctx);
-          if (!text.trim()) throw new Error('متنی برای اشتراک‌گذاری تنظیم نشده.');
-          const result = await shareText(text, item.title);
-          if (result === 'aborted') return { skipped: true, note: 'لغو شد' };
-          if (result === 'copy-failed') { openCopyFallback(text); throw new Error('اشتراک‌گذاری ممکن نشد؛ متن را در پنجره انتخاب و کپی کن.'); }
-          ctx.last = text;
-          if (result === 'copied') { ctx.clipboard = text; return { note: 'اشتراک‌گذاری در دسترس نبود؛ کپی شد' }; }
-          return { note: 'ارسال شد' };
-        }
-        case 'speak': {
-          const text = interpolate(action.text, ctx);
-          if (!text.trim()) throw new Error('متنی برای خواندن تنظیم نشده.');
-          if (!speakText(text)) throw new Error('خواندن متن در این مرورگر یا اپ پشتیبانی نمی‌شود.');
-          ctx.last = text;
-          return { note: 'در حال خواندن…' };
-        }
-        case 'webhook': {
-          const result = await sendWebhook(action, ctx);
-          if (result && result.preview) ctx.last = String(result.preview).slice(0, 300);
-          else if (result) ctx.last = 'HTTP ' + toFa(result.status || 0);
-          return Object.assign({}, result, { webhookResult: result });
-        }
-        default:
-          throw new Error('این اکشن پشتیبانی نمی‌شود.');
-      }
-    }
-    async function executeItem(item, opts) {
-      opts = opts || {};
-      const record = opts.record !== false;
-      const single = !!opts.single;
-      isRunning = true;
-      let failed = false;
-      let skippedAny = false;
-      let editAfter = false;
-      let doneCount = 0;
-      const total = item.actions.length;
-      const ctx = await prepareRunContext(item, opts.input);
-      try {
-        openRunPanel(item);
-        for (let i = 0; i < total; i++) {
-          const action = item.actions[i];
-          const stepEl = runStepEls[i];
-          ctx.time = currentTimeText();
-          ctx.date = currentDateText();
-          setStepState(stepEl, 'running', '');
-          try {
-            const result = await executeAction(action, ctx, item);
-            if (result && result.webhookResult) addWebhookDetail(result.webhookResult);
-            doneCount = i + 1;
-            if (result && result.skipped) {
-              setStepState(stepEl, 'skip', result.note || 'رد شد');
-              skippedAny = true;
-            } else {
-              setStepState(stepEl, 'ok', result && result.note ? result.note : '');
-            }
-            updateHudProgress(doneCount, total, 'run');
-            if (ctx.last) setHudOutput(ctx.last, /^(https?:\/\/|tel:|sms:|mailto:|\/)/i.test(String(ctx.last)));
-            await new Promise(function (resolve) { setTimeout(resolve, 200); });
-          } catch (err) {
-            if (err && err.needsEdit) {
-              failed = true;
-              editAfter = true;
-              setStepState(stepEl, 'err', 'نیاز به ویرایش');
-              updateHudProgress(i + 1, total, 'err');
-              break;
-            }
-            if (action.type === 'location') {
-              ctx.location = 'موقعیت در دسترس نیست';
-              setStepState(stepEl, 'skip', err && err.message ? err.message : 'موقعیت در دسترس نیست');
-              skippedAny = true;
-              doneCount = i + 1;
-              updateHudProgress(doneCount, total, 'run');
-              continue;
-            }
-            if (err && err.webhookResult) addWebhookDetail(err.webhookResult);
-            setStepState(stepEl, 'err', err && err.message ? err.message : 'اجرای این مرحله ناموفق بود.');
-            updateHudProgress(i + 1, total, 'err');
-            failed = true;
-            break;
-          }
-        }
-      } finally {
-        isRunning = false;
-      }
-      if (editAfter) { hideRunPanel(); openBuilder(item); return; }
-      updateHudProgress(failed ? doneCount : total, total, failed ? 'err' : 'ok');
-      finishRunPanel(failed, skippedAny, single);
-      if (record) {
-        recordRun(item, !failed);
-        renderDashboard();
-      }
-    }
-    async function runShortcutById(id) {
-      if (isRunning) { showToast('یک شورتکات دیگر در حال اجراست؛ چند لحظه صبر کن.'); return; }
-      const item = items.find(function (x) { return x.id === id; });
-      if (!item) { showToast('این شورتکات دیگر روی برد نیست.', 'error'); return; }
-      const needsEdit = item.actions.some(function (a) { return a.requiredEdit || (a.type === 'copy' && !String(a.text || '').trim()); });
-      if (needsEdit) { showToast('برای کپی، متن شورتکات را یک‌بار در ویرایش وارد کن.'); openBuilder(item); return; }
-      lastRunItemId = item.id;
-      if (item.runtimeInput && item.runtimeInput.enabled) {
-        const value = await askRuntimeInput(item);
-        if (value === null) return;
-        await executeItem(item, { input: value, record: true });
+      const pill = e.target.closest('[data-pill]');
+      if (pill) {
+        const card = pill.closest('[data-actid]');
+        const a = s.actions.find((x) => x.id === card.getAttribute('data-actid'));
+        if (a) openPillSheet(id, a.id, pill.getAttribute('data-pill'));
         return;
       }
-      await executeItem(item, { record: true });
-    }
-    function testDraftAction(index) {
-      if (!draft) return;
-      const raw = draft.actions[index];
-      if (!raw) return;
-      const a = cleanAction(raw);
-      if (!a) { showToast('اطلاعات این اکشن کامل نیست.', 'error'); return; }
-      delete a.requiredEdit;
-      const problem = validateActionList([a]);
-      if (problem) { showToast(problem, 'error'); return; }
-      const temp = {
-        id: '__test__',
-        title: 'تست: ' + (draft.title || ACTION_LABEL[a.type] || 'اکشن'),
-        actions: [a],
-        theme: draft.theme || 'indigo'
+      const ed = e.target.closest('[data-ed]');
+      if (!ed) return;
+      const what = ed.getAttribute('data-ed');
+      if (what === 'back' || what === 'done') { saveShortcuts(); navigate(state.lastTab || 'library'); }
+      else if (what === 'icon') openIconSheet(id);
+      else if (what === 'rename') openRenameSheet(id);
+      else if (what === 'add') openAddActionSheet(id);
+      else if (what === 'run') runShortcut(s);
+    });
+  }
+
+  function openRenameSheet(id) {
+    const s = getShortcut(id); if (!s) return;
+    const html = sheetHead(t('rename'), t('renameHint')) +
+      '<input class="field" id="renameInput" type="text" maxlength="40" placeholder="' + esc(t('namePlaceholder')) + '" value="' + esc(L(s.name)) + '">' +
+      '<div class="btn-row"><button type="button" class="btn btn-ghost" data-close>' + esc(t('cancel')) + '</button><button type="button" class="btn btn-primary" id="renameSave">' + esc(t('save')) + '</button></div>';
+    const overlay = openSheet(html, (ov) => {
+      const input = $('#renameInput', ov);
+      const submit = () => {
+        const v = input.value.trim();
+        if (!v) { input.focus(); return; }
+        s.name = { fa: v, en: v };
+        saveShortcuts(); closeSheet(); toast(t('saved')); render();
       };
-      const inputDefault = (draft.runtimeInput && draft.runtimeInput.placeholder) || '';
-      document.body.classList.add('hud-overlay');
-      executeItem(temp, { input: inputDefault, record: false, single: true });
+      setTimeout(() => { input.focus(); input.select(); }, 80);
+      $('#renameSave', ov).addEventListener('click', submit);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+    });
+  }
+
+  function openIconSheet(id) {
+    const s = getShortcut(id); if (!s) return;
+    const html = sheetHead(t('chooseIcon')) +
+      '<div class="icon-grid">' + GLYPH_CHOICES.map((g) =>
+        '<button type="button" class="icon-opt" data-pickicon="' + g + '" aria-selected="' + (s.icon === g ? 'true' : 'false') + '" aria-label="' + g + '">' + icon(g) + '</button>'
+      ).join('') + '</div>' +
+      '<div class="tint-row">' + TINTS.map((tn) =>
+        '<button type="button" class="tint-opt" data-picktint="' + tn + '" aria-selected="' + (s.tint === tn ? 'true' : 'false') + '">' +
+          '<span class="tint-dot tint-' + tn + '"></span>' + esc(t('tint_' + tn)) + '</button>'
+      ).join('') + '</div>';
+    const overlay = openSheet(html);
+    overlay.addEventListener('click', (e) => {
+      const gi = e.target.closest('[data-pickicon]');
+      const ti = e.target.closest('[data-picktint]');
+      if (gi) { s.icon = gi.getAttribute('data-pickicon'); saveShortcuts(); closeSheet(); render(); }
+      else if (ti) { s.tint = ti.getAttribute('data-picktint'); saveShortcuts(); closeSheet(); render(); }
+    });
+  }
+
+  function openPillSheet(shortcutId, actionId, slot) {
+    const s = getShortcut(shortcutId); if (!s) return;
+    const action = (s.actions || []).find((a) => a.id === actionId); if (!action) return;
+    const spec = slotSpec(action, slot); if (!spec) return;
+    const cur = pv((action.params || {})[slot]);
+    let body = '';
+    if (spec.kind === 'choice') {
+      body = '<div class="opt-list">' + spec.options.map((o) => {
+        const label = o[state.lang] != null ? o[state.lang] : o.fa;
+        return '<button type="button" class="opt-row" data-optval="' + esc(o.v) + '" aria-selected="' + (String(cur) === String(o.v) ? 'true' : 'false') + '">' +
+          '<span class="opt-main"><span class="opt-title">' + esc(label) + '</span></span>' + icon('check', 'opt-check') + '</button>';
+      }).join('') + '</div>';
+    } else if (spec.kind === 'time') {
+      body = '<label class="field-label" for="pillInput">' + esc(spec.label) + '</label>' +
+        '<input class="field" id="pillInput" type="time" value="' + esc(/^\d{2}:\d{2}$/.test(cur) ? cur : '07:00') + '">' +
+        '<div class="btn-row"><button type="button" class="btn btn-primary btn-block" id="pillSave">' + esc(t('save')) + '</button></div>';
+    } else {
+      body = '<label class="field-label" for="pillInput">' + esc(spec.label) + '</label>' +
+        '<input class="field" id="pillInput" type="text" maxlength="120" autocomplete="off" placeholder="' + esc(spec.label) + '" value="' + esc(cur) + '">' +
+        '<div class="btn-row"><button type="button" class="btn btn-primary btn-block" id="pillSave">' + esc(t('save')) + '</button></div>';
+    }
+    const html = sheetHead(t('chooseValue', { label: spec.label }), truncate(plainSentence(action), 70)) + body;
+    const overlay = openSheet(html, (ov) => {
+      if (spec.kind === 'choice') return;
+      const input = $('#pillInput', ov);
+      setTimeout(() => { input.focus(); if (input.select && spec.kind !== 'time') input.select(); }, 80);
+      const submit = () => {
+        const v = input.value.trim();
+        action.params = action.params || {};
+        action.params[slot] = v || action.params[slot] || '';
+        saveShortcuts(); closeSheet(); render();
+      };
+      $('#pillSave', ov).addEventListener('click', submit);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    });
+    if (spec.kind === 'choice') {
+      overlay.addEventListener('click', (e) => {
+        const o = e.target.closest('[data-optval]');
+        if (!o) return;
+        action.params = action.params || {};
+        action.params[slot] = o.getAttribute('data-optval');
+        saveShortcuts(); closeSheet(); render();
+      });
+    }
+  }
+
+  function openAddActionSheet(shortcutId) {
+    const s = getShortcut(shortcutId); if (!s) return;
+    let cat = 'all';
+    let q = '';
+    const html = sheetHead(t('addActionTitle')) +
+      '<div class="search-box" style="margin-bottom:10px">' + icon('search') + '<input id="addSearch" type="search" autocomplete="off" placeholder="' + esc(t('searchActions')) + '" aria-label="' + esc(t('searchActions')) + '"></div>' +
+      '<div class="chips" id="addCats">' +
+        ['all'].concat(ACTION_CATS).map((c) => '<button type="button" class="chip" data-cat="' + c + '" aria-pressed="' + (c === 'all' ? 'true' : 'false') + '">' + esc(c === 'all' ? t('catAll') : t('cat_' + c)) + '</button>').join('') +
+      '</div>' +
+      '<div class="opt-list" id="addList"></div>';
+
+    const overlay = openSheet(html, (ov) => {
+      const list = $('#addList', ov);
+      const paint = () => {
+        const needle = q.trim().toLowerCase();
+        const types = Object.keys(ACTIONS).filter((type) => {
+          const spec = ACTIONS[type];
+          if (cat !== 'all' && spec.cat !== cat) return false;
+          if (!needle) return true;
+          return (spec.name.fa + ' ' + spec.name.en + ' ' + type).toLowerCase().indexOf(needle) !== -1;
+        });
+        list.innerHTML = types.length ? types.map((type) => {
+          const spec = ACTIONS[type];
+          const demo = { type: type, params: defaultParams(type) };
+          return '<button type="button" class="opt-row" data-addtype="' + type + '">' +
+            badgeHTML(spec.glyph, spec.tint, 'badge-sm') +
+            '<span class="opt-main"><span class="opt-title">' + esc(L(spec.name)) + '</span><span class="opt-desc">' + esc(plainSentence(demo)) + '</span></span>' +
+            icon('plus') +
+          '</button>';
+        }).join('') : '<div class="empty-note">' + esc(t('noResults')) + '</div>';
+      };
+      paint();
+      $('#addSearch', ov).addEventListener('input', (e) => { q = e.target.value; paint(); });
+      $('#addCats', ov).addEventListener('click', (e) => {
+        const chip = e.target.closest('[data-cat]');
+        if (!chip) return;
+        cat = chip.getAttribute('data-cat');
+        $all('.chip', $('#addCats', ov)).forEach((c) => c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'));
+        paint();
+      });
+      list.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-addtype]');
+        if (!row) return;
+        const type = row.getAttribute('data-addtype');
+        s.actions = s.actions || [];
+        s.actions.push({ id: uid('a'), type: type, params: defaultParams(type) });
+        saveShortcuts();
+        closeSheet();
+        render();
+        toast(t('saved'));
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------
+     11. Gallery view
+     ------------------------------------------------------------ */
+  function renderGallery(main) {
+    const rows = GALLERY_CATS.map((cat) => {
+      const items = GALLERY.filter((g) => g.cat === cat);
+      if (!items.length) return '';
+      return '<section class="g-row">' +
+        '<div class="g-row-head"><h2 class="g-row-title">' + esc(t('cat_' + cat)) + '</h2><span class="section-count">' + esc(nd(items.length)) + '</span></div>' +
+        '<div class="g-scroll">' + items.map((g) =>
+          '<button type="button" class="g-card" data-gid="' + g.gid + '">' +
+            badgeHTML(g.icon, g.tint) +
+            '<div class="g-card-title">' + esc(L(g.name)) + '</div>' +
+            '<div class="g-card-desc">' + esc(L(g.desc)) + '</div>' +
+          '</button>'
+        ).join('') + '</div>' +
+      '</section>';
+    }).join('');
+    main.innerHTML =
+      '<div class="page-head"><h1 class="page-title">' + esc(t('gallery')) + '</h1><p class="page-sub">' + esc(t('gallerySub')) + '</p></div>' + rows;
+    main.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-gid]');
+      if (card) openGalleryDetail(card.getAttribute('data-gid'));
+    });
+  }
+  function openGalleryDetail(gid) {
+    const g = GALLERY.find((x) => x.gid === gid); if (!g) return;
+    const preview = g.actions.map((a) => {
+      const spec = ACTIONS[a.type];
+      const demo = { type: a.type, params: a.params };
+      return '<div class="preview-row">' + badgeHTML(spec.glyph, spec.tint, 'badge-sm') + '<span>' + esc(plainSentence(demo)) + '</span></div>';
+    }).join('');
+    const html = sheetHead(L(g.name), L(g.desc)) +
+      '<div style="display:flex;align-items:center;gap:14px;margin-top:8px">' +
+        badgeHTML(g.icon, g.tint, 'badge-xl') +
+        '<span class="section-count">' + esc(t('actionsCount', { n: nd(g.actions.length) })) + '</span>' +
+      '</div>' +
+      '<div class="preview-list">' + preview + '</div>' +
+      '<div class="btn-row"><button type="button" class="btn btn-primary btn-block" id="galleryAdd">' + icon('plus') + esc(t('addToLibrary')) + '</button></div>';
+    const overlay = openSheet(html, (ov) => {
+      $('#galleryAdd', ov).addEventListener('click', () => {
+        const fresh = clone(g);
+        const s = { id: uid('sc'), galleryId: g.gid, icon: fresh.icon, tint: fresh.tint, name: { fa: fresh.name.fa, en: fresh.name.en }, actions: fresh.actions.map((a) => { a.id = uid('a'); return a; }) };
+        shortcuts.unshift(s);
+        saveShortcuts();
+        closeSheet();
+        toast(t('added'));
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------
+     12. Friends & shared view
+     ------------------------------------------------------------ */
+  const AV_TINTS = ['', 'avatar-steel', 'avatar-sky'];
+  function avatarHTML(acc, cls) {
+    const ch = (acc.displayName || acc.username || '?').trim().charAt(0).toUpperCase();
+    const tint = AV_TINTS[(acc.username || '').length % AV_TINTS.length];
+    return '<span class="avatar ' + (cls || '') + ' ' + tint + '">' + esc(ch) + '</span>';
+  }
+  function errMsg(code) {
+    const map = { username_taken: 'usernameTaken', invalid_username: 'needUsername', invalid_name: 'needName', not_found: 'noAccount', invalid_code: 'friendNotFound', already_friend: 'alreadyFriend', self: 'cannotAddSelf', unknown_account: 'needFriend' };
+    return t(map[code] || 'noAccount');
+  }
+  function renderFriends(main) {
+    const me = social.session;
+    let html = '<div class="page-head"><h1 class="page-title">' + esc(t('friends')) + '</h1><p class="page-sub">' + esc(t('friendsSub')) + '</p></div>';
+
+    /* --- account --- */
+    if (!me) {
+      html += '<div class="card acct-card">' +
+        '<div class="acct-row">' + badgeHTML('user', 'violet', 'badge-lg') +
+          '<div class="acct-info"><div class="acct-name">' + esc(t('signedOutTitle')) + '</div></div>' +
+        '</div>' +
+        '<p class="acct-desc">' + esc(t('signedOutDesc')) + '</p>' +
+        '<div class="btn-row" style="margin-top:2px">' +
+          '<button type="button" class="btn btn-primary" data-auth="signup">' + esc(t('createAccount')) + '</button>' +
+          '<button type="button" class="btn btn-ghost" data-auth="signin">' + esc(t('signIn')) + '</button>' +
+        '</div>' +
+      '</div>';
+    } else {
+      html += '<div class="card acct-card">' +
+        '<div class="acct-row">' + avatarHTML(me) +
+          '<div class="acct-info"><div class="acct-name">' + esc(me.displayName) + '</div><div class="acct-user">@' + esc(me.username) + '</div></div>' +
+          '<button type="button" class="icon-btn" data-auth="account" aria-label="' + esc(t('yourAccount')) + '">' + icon('pencil') + '</button>' +
+        '</div>' +
+        '<div class="acct-code-row">' +
+          '<div><div class="acct-code-label">' + esc(t('yourCode')) + '</div><div class="code-big" dir="ltr">' + esc(me.code) + '</div></div>' +
+          '<button type="button" class="copy-chip" data-copy="' + esc(me.code) + '">' + icon('copy') + '<span>' + esc(t('copyCode')) + '</span></button>' +
+        '</div>' +
+      '</div>';
     }
 
-    /* ------------------------------- Events ------------------------------ */
-    function clearSearchAndFilter() {
-      searchQuery = '';
-      activeCategory = 'all';
-      searchInput.value = '';
-      const spot = searchInput.closest('.spotlight');
-      if (spot) spot.classList.remove('has-value');
-      searchClear.hidden = true;
-      renderAll();
+    /* --- add friend + suggestions --- */
+    if (me) {
+      html += '<div class="section-head"><h2 class="section-title">' + esc(t('addFriend')) + '</h2></div>' +
+        '<div class="card">' +
+          '<form class="friend-form" id="friendForm" novalidate style="margin-top:0">' +
+            '<input class="field" id="friendCodeInput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="' + esc(t('addFriendPlaceholder')) + '" aria-label="' + esc(t('addFriend')) + '">' +
+            '<button type="submit" class="btn btn-primary">' + esc(t('add')) + '</button>' +
+          '</form>' +
+          '<div class="form-error" id="friendErr" hidden></div>';
+      if (social.suggestions.length) {
+        html += '<div class="acct-code-label" style="margin-top:16px">' + esc(t('suggested')) + '</div><div class="suggest-row">' +
+          social.suggestions.map((a) => suggestCardHTML(a)).join('') + '</div>';
+      }
+      html += '</div>';
+    } else if (social.suggestions.length) {
+      html += '<div class="section-head"><h2 class="section-title">' + esc(t('suggested')) + '</h2></div>' +
+        '<div class="suggest-row" style="margin-top:0">' + social.suggestions.map((a) => suggestCardHTML(a)).join('') + '</div>';
     }
-    function applyTheme(theme) {
-      const t = theme === 'pastel' ? 'pastel' : 'obsidian';
-      document.documentElement.setAttribute('data-theme', t);
-      if (metaTheme) metaTheme.setAttribute('content', t === 'pastel' ? '#F4F1FF' : '#07080E');
-      if (themeBtn) {
-        const toLight = t === 'obsidian';
-        themeBtn.innerHTML = icon(toLight ? 'sun' : 'moon');
-        const label = toLight ? 'رفتن به تم پاستلی روشن' : 'رفتن به تم شبانهٔ اوبسیدین';
-        themeBtn.setAttribute('aria-label', label);
-        themeBtn.title = label;
-        themeBtn.setAttribute('aria-pressed', t === 'pastel' ? 'true' : 'false');
+
+    /* --- friends list --- */
+    if (me) {
+      html += '<div class="section-head"><h2 class="section-title">' + esc(t('myFriends')) + '</h2><span class="section-count">' + esc(nd(social.friends.length)) + '</span></div>';
+      if (!social.friends.length) {
+        html += '<div class="empty-box">' + esc(t('noFriends')) + '</div>';
+      } else {
+        html += '<div class="card" style="padding:4px 14px">' + social.friends.map((f) =>
+          '<div class="friend-row">' + avatarHTML(f, 'avatar-sm') +
+            '<div class="acct-info"><div class="acct-name" style="font-size:14.5px">' + esc(f.displayName) + '</div><div class="acct-user" style="font-size:12px">@' + esc(f.username) + ' · <span class="friend-code">' + esc(f.code) + '</span></div></div>' +
+            '<button type="button" class="friend-remove" data-friend-remove="' + esc(f.id) + '" aria-label="' + esc(t('removeFriend')) + '">' + icon('x') + '</button>' +
+          '</div>'
+        ).join('') + '</div>';
+      }
+
+      /* --- shared --- */
+      html += '<div class="section-head"><h2 class="section-title">' + esc(t('shared')) + '</h2></div>' +
+        '<div class="shared-actions" style="margin-bottom:10px">' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-newtask="1">' + icon('plus') + esc(t('newTask')) + '</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-sharesheet="1">' + icon('share') + esc(t('shareShortcutBtn')) + '</button>' +
+        '</div>';
+      if (!social.shared.length) {
+        html += '<div class="empty-box">' + esc(t('sharedEmpty')) + '</div>';
+      } else {
+        html += '<div class="shared-list">' + social.shared.map(sharedCardHTML).join('') + '</div>' +
+          '<p class="footnote">' + esc(t('sharedByHint')) + '</p>';
       }
     }
-    function toggleTheme() {
-      prefs.theme = prefs.theme === 'pastel' ? 'obsidian' : 'pastel';
+
+    html += '<p class="footnote">' + esc(t('footnote')) + '</p>';
+    main.innerHTML = html;
+
+    /* --- events --- */
+    main.addEventListener('click', (e) => {
+      const auth = e.target.closest('[data-auth]');
+      if (auth) {
+        const mode = auth.getAttribute('data-auth');
+        if (mode === 'account') openAccountSheet(); else openAuthSheet(mode);
+        return;
+      }
+      const cp = e.target.closest('[data-copy]');
+      if (cp) { copyText(cp.getAttribute('data-copy')).then(() => toast(t('copied'))); return; }
+      const sug = e.target.closest('[data-suggest-add]');
+      if (sug) { tryAddFriend(sug.getAttribute('data-suggest-add')); return; }
+      const fr = e.target.closest('[data-friend-remove]');
+      if (fr) {
+        TapAPI.removeFriend(fr.getAttribute('data-friend-remove')).then(async () => { await afterSocialChange(); });
+        return;
+      }
+      const st = e.target.closest('[data-shared-toggle]');
+      if (st) { TapAPI.toggleShared(st.getAttribute('data-shared-toggle')).then(async () => { await afterSocialChange(); }); return; }
+      const sd = e.target.closest('[data-shared-del]');
+      if (sd) { TapAPI.deleteShared(sd.getAttribute('data-shared-del')).then(async () => { await afterSocialChange(); toast(t('deleted')); }); return; }
+      const sr = e.target.closest('[data-shared-run]');
+      if (sr) {
+        const item = social.shared.find((x) => x.id === sr.getAttribute('data-shared-run'));
+        if (item && item.shortcut) runShortcut(item.shortcut);
+        return;
+      }
+      const nt = e.target.closest('[data-newtask]');
+      if (nt) { openNewTaskSheet(); return; }
+      const ss = e.target.closest('[data-sharesheet]');
+      if (ss) { openSharePickerSheet(); return; }
+    });
+
+    const form = $('#friendForm', main);
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = $('#friendCodeInput', main);
+        tryAddFriend(input.value);
+      });
+    }
+  }
+  function suggestCardHTML(a) {
+    return '<div class="suggest-card">' + avatarHTML(a, 'avatar-sm') +
+      '<div class="acct-info"><div class="acct-name">' + esc(a.displayName) + '</div><div class="acct-user">@' + esc(a.username) + ' · <span class="friend-code">' + esc(a.code) + '</span></div></div>' +
+      '<button type="button" class="mini-add" data-suggest-add="' + esc(a.code) + '">' + esc(t('add')) + '</button>' +
+    '</div>';
+  }
+  function sharedCardHTML(item) {
+    const partnerName = item.partner ? item.partner.displayName : '';
+    const meta = [t(item.kind), t('withFriend', { name: partnerName }), item.mine ? t('byYou') : t('byThem', { name: partnerName })].join(' · ');
+    if (item.kind === 'task') {
+      return '<div class="shared-card task-card' + (item.done ? ' done' : '') + '">' +
+        '<button type="button" class="check-btn" role="checkbox" aria-checked="' + (item.done ? 'true' : 'false') + '" data-shared-toggle="' + esc(item.id) + '" aria-label="' + esc(item.title) + '">' + icon('check') + '</button>' +
+        '<div class="shared-main"><div class="shared-title">' + esc(item.title) + '</div><div class="shared-meta">' + esc(meta) + '</div></div>' +
+        '<button type="button" class="icon-del" data-shared-del="' + esc(item.id) + '" aria-label="' + esc(t('delete')) + '">' + icon('x') + '</button>' +
+      '</div>';
+    }
+    const sc = item.shortcut || { icon: 'bolt', tint: 'sky' };
+    return '<div class="shared-card shortcut-card' + (item.done ? ' done' : '') + '" data-shared-run="' + esc(item.id) + '" role="button" tabindex="0">' +
+      badgeHTML(sc.icon, sc.tint, 'badge-sm') +
+      '<div class="shared-main"><div class="shared-title">' + esc(L(sc.name)) + '</div><div class="shared-meta">' + esc(meta) + ' · ' + esc(t('actionsCount', { n: nd((sc.actions || []).length) })) + '</div></div>' +
+      '<div class="row-end">' +
+        '<button type="button" class="mini-add" data-shared-run="' + esc(item.id) + '">' + esc(t('run')) + '</button>' +
+        '<button type="button" class="icon-del" data-shared-del="' + esc(item.id) + '" aria-label="' + esc(t('delete')) + '">' + icon('x') + '</button>' +
+      '</div>' +
+    '</div>';
+  }
+
+  function showErr(sel, msg) {
+    const el = $(sel);
+    if (!el) return;
+    if (!msg) { el.hidden = true; el.textContent = ''; }
+    else { el.hidden = false; el.textContent = msg; }
+  }
+  async function tryAddFriend(code) {
+    const raw = String(code || '').trim().toUpperCase();
+    if (!raw) {
+      if (!social.session) { openAuthSheet('signup'); return; }
+      showErr('#friendErr', t('friendNotFound')); return;
+    }
+    if (!social.session) { pendingFriendCode = raw; openAuthSheet('signup'); return; }
+    try {
+      const acc = await TapAPI.addFriend(raw);
+      pendingFriendCode = null;
+      await afterSocialChange();
+      toast(t('friendAdded', { name: acc.displayName }));
+    } catch (e) {
+      if (e && e.code === 'not_found') { pendingFriendCode = raw; openAuthSheet('signup'); return; }
+      showErr('#friendErr', errMsg(e && e.code));
+    }
+  }
+
+  /* --- auth sheets --- */
+  let authTab = 'signup';
+  function openAuthSheet(tab, after) {
+    authTab = tab || 'signup';
+    if (after) pendingAfterAuth = after;
+    const html = sheetHead(t('authSub')) +
+      '<div class="seg" id="authSeg">' +
+        '<button type="button" data-authtab="signup" aria-selected="' + (authTab === 'signup' ? 'true' : 'false') + '">' + esc(t('signupTab')) + '</button>' +
+        '<button type="button" data-authtab="signin" aria-selected="' + (authTab === 'signin' ? 'true' : 'false') + '">' + esc(t('signinTab')) + '</button>' +
+      '</div>' +
+      '<div id="authBody"></div>';
+    const overlay = openSheet(html, (ov) => {
+      const paint = () => {
+        $all('[data-authtab]', ov).forEach((b) => b.setAttribute('aria-selected', b.getAttribute('data-authtab') === authTab ? 'true' : 'false'));
+        const body = $('#authBody', ov);
+        if (authTab === 'signup') {
+          body.innerHTML =
+            (pendingFriendCode ? '<p class="sheet-sub">' + esc(t('pendingFriend', { code: pendingFriendCode })) + '</p>' : '') +
+            '<label class="field-label" for="suName">' + esc(t('displayName')) + '</label>' +
+            '<input class="field" id="suName" type="text" maxlength="32" autocomplete="nickname" placeholder="' + esc(t('displayName')) + '" value="' + esc((ov.getAttribute('data-last-name') || '')) + '">' +
+            '<label class="field-label" for="suUsername">' + esc(t('username')) + '</label>' +
+            '<div class="field-wrap has-prefix"><span class="field-prefix">@</span><input class="field" id="suUsername" type="text" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="alireza" dir="ltr" style="text-align:start"></div>' +
+            '<div class="acct-code-label" style="margin-top:6px">' + esc(t('usernameHint')) + '</div>' +
+            '<div class="form-error" id="authErr" hidden></div>' +
+            '<div class="btn-row"><button type="button" class="btn btn-primary btn-block" id="suSubmit">' + esc(t('createAccount')) + '</button></div>';
+          const submit = async () => {
+            const nameEl = $('#suName', body), userEl = $('#suUsername', body);
+            showErr('#authErr', '');
+            try {
+              const acc = await TapAPI.signUp({ displayName: nameEl.value, username: userEl.value });
+              await finishAuth(acc);
+            } catch (e) { showErr('#authErr', errMsg(e && e.code)); }
+          };
+          $('#suSubmit', body).addEventListener('click', submit);
+          $all('input', body).forEach((inp) => inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } }));
+          setTimeout(() => { const n = $('#suName', body); if (n) n.focus(); }, 90);
+        } else {
+          TapAPI.listAccounts().then((accs) => {
+            body.innerHTML =
+              '<div class="acct-code-label" style="margin-top:12px">' + esc(t('existingAccounts')) + '</div>' +
+              '<div class="opt-list">' + accs.map((a) =>
+                '<button type="button" class="opt-row" data-signin-id="' + esc(a.id) + '">' + avatarHTML(a, 'avatar-sm') +
+                  '<span class="opt-main"><span class="opt-title">' + esc(a.displayName) + ' <span class="acct-user" style="font-size:12px;font-weight:500">@' + esc(a.username) + '</span></span><span class="opt-desc"><span class="friend-code">' + esc(a.code) + '</span></span></span>' +
+                '</button>'
+              ).join('') + '</div>' +
+              '<label class="field-label" for="siQuery">' + esc(t('signInHint')) + '</label>' +
+              '<input class="field" id="siQuery" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="' + esc(t('signInHint')) + '" dir="ltr" style="text-align:start">' +
+              '<div class="form-error" id="authErr" hidden></div>' +
+              '<div class="btn-row"><button type="button" class="btn btn-ghost btn-block" id="siSubmit">' + esc(t('signIn')) + '</button></div>';
+            body.addEventListener('click', async (e) => {
+              const row = e.target.closest('[data-signin-id]');
+              if (!row) return;
+              try { const acc = await TapAPI.signIn(row.getAttribute('data-signin-id')); await finishAuth(acc); }
+              catch (err) { showErr('#authErr', errMsg(err && err.code)); }
+            });
+            const submit = async () => {
+              showErr('#authErr', '');
+              try { const acc = await TapAPI.signInWith($('#siQuery', body).value); await finishAuth(acc); }
+              catch (err) { showErr('#authErr', errMsg(err && err.code)); }
+            };
+            $('#siSubmit', body).addEventListener('click', submit);
+            $('#siQuery', body).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+          });
+        }
+      };
+      paint();
+      ov.addEventListener('click', (e) => {
+        const tabBtn = e.target.closest('[data-authtab]');
+        if (tabBtn) { authTab = tabBtn.getAttribute('data-authtab'); paint(); }
+      });
+    });
+  }
+  let pendingAfterAuth = null;
+  async function finishAuth(acc) {
+    closeSheet();
+    let added = null;
+    if (pendingFriendCode) {
+      try { added = await TapAPI.addFriend(pendingFriendCode); } catch (e) { /* ignore */ }
+      pendingFriendCode = null;
+    }
+    await afterSocialChange();
+    if (added) toast(t('friendAdded', { name: added.displayName }));
+    else toast(authTab === 'signup' ? t('accountCreated') : t('signedIn'));
+    if (pendingAfterAuth) { const fn = pendingAfterAuth; pendingAfterAuth = null; fn(acc); }
+  }
+  function openAccountSheet() {
+    const me = social.session; if (!me) { openAuthSheet('signup'); return; }
+    const html = sheetHead(t('yourAccount')) +
+      '<div style="display:flex;align-items:center;gap:14px;margin:6px 0 14px">' + avatarHTML(me) +
+        '<div class="acct-info"><div class="acct-name">' + esc(me.displayName) + '</div><div class="acct-user">@' + esc(me.username) + '</div></div>' +
+      '</div>' +
+      '<div class="acct-code-row" style="margin-bottom:6px">' +
+        '<div><div class="acct-code-label">' + esc(t('yourCode')) + '</div><div class="code-big" dir="ltr">' + esc(me.code) + '</div></div>' +
+        '<button type="button" class="copy-chip" data-copy="' + esc(me.code) + '">' + icon('copy') + '<span>' + esc(t('copyCode')) + '</span></button>' +
+      '</div>' +
+      '<div class="btn-row"><button type="button" class="btn btn-ghost" data-acct="switch">' + icon('swap', 'dir-icon') + esc(t('switchAccount')) + '</button>' +
+      '<button type="button" class="btn btn-ghost" data-acct="signout">' + icon('logout', 'dir-icon') + esc(t('signOut')) + '</button></div>';
+    const overlay = openSheet(html, (ov) => {
+      ov.addEventListener('click', async (e) => {
+        const cp = e.target.closest('[data-copy]');
+        if (cp) { copyText(cp.getAttribute('data-copy')).then(() => toast(t('copied'))); return; }
+        const b = e.target.closest('[data-acct]');
+        if (!b) return;
+        const act = b.getAttribute('data-acct');
+        if (act === 'switch') { openAuthSheet('signin'); }
+        else if (act === 'signout') { closeSheet(); await TapAPI.signOut(); await afterSocialChange(); toast(t('signedOut')); }
+      });
+    });
+  }
+
+  /* --- shared task creation --- */
+  function friendPickHTML(friends, selectedId, name) {
+    return friends.map((f) =>
+      '<label class="pick-row"><input type="radio" name="' + name + '" value="' + esc(f.id) + '"' + (f.id === selectedId ? ' checked' : '') + '>' + avatarHTML(f, 'avatar-sm') +
+      '<span class="pick-main"><span class="acct-name" style="font-size:14.5px">' + esc(f.displayName) + '</span><span class="friend-code">@' + esc(f.username) + '</span></span></label>'
+    ).join('');
+  }
+  function openNewTaskSheet() {
+    if (!social.friends.length) { toast(t('needFriend')); return; }
+    if (!social.session) { openAuthSheet('signup'); return; }
+    const html = sheetHead(t('newTaskTitle')) +
+      '<label class="field-label" for="taskTitle">' + esc(t('task')) + '</label>' +
+      '<input class="field" id="taskTitle" type="text" maxlength="80" placeholder="' + esc(t('taskTitlePlaceholder')) + '">' +
+      '<label class="field-label">' + esc(t('pickFriend')) + '</label>' +
+      '<div class="pick-list">' + friendPickHTML(social.friends, social.friends[0].id, 'taskFriend') + '</div>' +
+      '<div class="form-error" id="taskErr" hidden></div>' +
+      '<div class="btn-row"><button type="button" class="btn btn-primary btn-block" id="taskCreate">' + esc(t('create')) + '</button></div>';
+    const overlay = openSheet(html, (ov) => {
+      setTimeout(() => { const el = $('#taskTitle', ov); if (el) el.focus(); }, 90);
+      const submit = async () => {
+        const title = $('#taskTitle', ov).value.trim();
+        const radio = $('input[name="taskFriend"]:checked', ov);
+        if (!title) { showErr('#taskErr', t('needTitle')); return; }
+        try {
+          await TapAPI.createSharedTask({ withId: radio ? radio.value : social.friends[0].id, title: title });
+          closeSheet(); await afterSocialChange(); toast(t('sharedCreated'));
+        } catch (e) { showErr('#taskErr', errMsg(e && e.code)); }
+      };
+      $('#taskCreate', ov).addEventListener('click', submit);
+      $('#taskTitle', ov).addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    });
+  }
+  function openSharePickerSheet(preId) {
+    if (!social.session) { openAuthSheet('signup'); return; }
+    if (!social.friends.length) { toast(t('needFriend')); return; }
+    let chosenShortcut = preId || null;
+    const html = sheetHead(t('shareShortcutTitle')) +
+      '<label class="field-label">' + esc(t('pickFriend')) + '</label>' +
+      '<div class="pick-list">' + friendPickHTML(social.friends, social.friends[0].id, 'shareFriend') + '</div>' +
+      '<label class="field-label">' + esc(t('pickShortcut')) + '</label>' +
+      (shortcuts.length
+        ? '<div class="opt-list" id="shareShortcutList">' + shortcuts.map((s) =>
+            '<button type="button" class="opt-row" data-pickshare="' + esc(s.id) + '" aria-selected="' + (chosenShortcut === s.id ? 'true' : 'false') + '">' + badgeHTML(s.icon, s.tint, 'badge-sm') +
+            '<span class="opt-main"><span class="opt-title">' + esc(L(s.name)) + '</span><span class="opt-desc">' + esc(t('actionsCount', { n: nd((s.actions || []).length) })) + '</span></span>' + icon('check', 'opt-check') + '</button>'
+          ).join('') + '</div>'
+        : '<div class="empty-box">' + esc(t('noShortcutsToShare')) + '</div>') +
+      '<div class="form-error" id="shareErr" hidden></div>' +
+      '<div class="btn-row"><button type="button" class="btn btn-primary btn-block" id="shareCreate"' + (shortcuts.length ? '' : ' disabled') + '>' + esc(t('create')) + '</button></div>';
+    const overlay = openSheet(html, (ov) => {
+      ov.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-pickshare]');
+        if (!row) return;
+        chosenShortcut = row.getAttribute('data-pickshare');
+        $all('[data-pickshare]', ov).forEach((r) => r.setAttribute('aria-selected', r === row ? 'true' : 'false'));
+      });
+      $('#shareCreate', ov).addEventListener('click', async () => {
+        if (!chosenShortcut) { showErr('#shareErr', t('pickShortcut')); return; }
+        const radio = $('input[name="shareFriend"]:checked', ov);
+        const s = getShortcut(chosenShortcut);
+        if (!s) return;
+        try {
+          await TapAPI.shareShortcut({ withId: radio ? radio.value : social.friends[0].id, shortcut: s });
+          closeSheet(); await afterSocialChange(); toast(t('sharedCreated'));
+        } catch (e) { showErr('#shareErr', errMsg(e && e.code)); }
+      });
+    });
+  }
+
+  /* ------------------------------------------------------------
+     13. Router + boot
+     ------------------------------------------------------------ */
+  function parseHash() {
+    const h = location.hash.replace(/^#\/?/, '');
+    const parts = h.split('/');
+    if (parts[0] === 'editor' && parts[1]) return { view: 'editor', id: decodeURIComponent(parts[1]) };
+    if (parts[0] === 'gallery' || parts[0] === 'friends' || parts[0] === 'library') return { view: 'tabs', tab: parts[0] };
+    return { view: 'tabs', tab: 'library' };
+  }
+  function render() {
+    const r = parseHash();
+    const prevView = state.view;
+    if (r.view === 'editor') {
+      if (prevView === 'tabs') state.lastTab = state.tab;
+    } else {
+      state.tab = r.tab;
+    }
+    state.view = r.view;
+    document.body.classList.toggle('in-editor', r.view === 'editor');
+    applyPrefs();
+    renderTopbar();
+    renderTabs();
+    // Replace <main> with a clean clone on every render so view-level
+    // listeners registered inside renderGallery / renderFriends never stack.
+    let main = document.getElementById('main');
+    const fresh = main.cloneNode(false);
+    main.replaceWith(fresh);
+    main = fresh;
+    if (r.view === 'editor') {
+      renderEditor(main, r.id);
+    } else if (state.tab === 'gallery') {
+      renderGallery(main);
+    } else if (state.tab === 'friends') {
+      renderFriends(main);
+    } else {
+      renderLibrary(main);
+    }
+    window.scrollTo(0, 0);
+  }
+  async function refreshSocial() {
+    social.session = await TapAPI.getSession();
+    if (social.session) {
+      social.friends = await TapAPI.friends();
+      social.suggestions = await TapAPI.suggestions();
+      social.shared = await TapAPI.shared();
+    } else {
+      social.friends = [];
+      social.shared = [];
+      social.suggestions = await TapAPI.suggestions();
+    }
+  }
+  async function afterSocialChange() {
+    await refreshSocial();
+    render();
+  }
+
+  function init() {
+    loadPrefs();
+    loadShortcuts();
+    initHud();
+
+    /* topbar */
+    $('#langSeg').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lang]');
+      if (!b) return;
+      const nl = b.getAttribute('data-lang');
+      if (nl === state.lang) return;
+      state.lang = nl;
       savePrefs();
-      applyTheme(prefs.theme);
-      showToast(prefs.theme === 'pastel' ? 'تم پاستلی روشن فعال شد ☀️' : 'تم شبانهٔ اوبسیدین فعال شد 🌙');
+      render();
+    });
+    $('#themeBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      savePrefs();
+      render();
+    });
+    $('#accountBtn').addEventListener('click', () => {
+      if (social.session) openAccountSheet(); else openAuthSheet('signup');
+    });
+    document.getElementById('tabbar').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]');
+      if (b) navigate(b.getAttribute('data-tab'));
+    });
+    /* close buttons inside sheets */
+    document.getElementById('sheetRoot').addEventListener('click', (e) => {
+      if (e.target.closest('[data-close]')) closeSheet();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetOpen) closeSheet(); });
+
+    window.addEventListener('hashchange', () => { closeSheet(); render(); });
+
+    if (!location.hash) { history.replaceState(null, '', '#/library'); }
+
+    refreshSocial().then(render);
+    if (!window.__TAPCARD_NO_SW__ && 'serviceWorker' in navigator) {
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
     }
-    function insertToken(token) {
-      if (!draft || !token) return;
-      let el = lastFieldEl;
-      if (el && (!document.contains(el) || !actionList.contains(el))) el = null;
-      if (!el) {
-        const first = actionList.querySelector('textarea, input[type="text"], input:not([type])');
-        if (first) el = first;
-      }
-      if (!el) { showToast('اول داخل یکی از متن‌های اکشن بزن، بعد متغیر را انتخاب کن.'); return; }
-      const start = typeof el.selectionStart === 'number' ? el.selectionStart : el.value.length;
-      const end = typeof el.selectionEnd === 'number' ? el.selectionEnd : el.value.length;
-      el.value = el.value.slice(0, start) + token + el.value.slice(end);
-      const pos = start + token.length;
-      try { el.focus({ preventScroll: true }); el.setSelectionRange(pos, pos); } catch (e) {}
-      el.dispatchEvent(new Event('input', { bubbles: true }));
-      showToast('متغیر ' + token + ' درج شد');
-    }
-    function bindEvents() {
-      arrangeBtn.addEventListener('click', toggleArrange);
-      themeBtn.addEventListener('click', toggleTheme);
-      openGalleryBtn.addEventListener('click', openGallery);
-      heroCreateBtn.addEventListener('click', function () { disarmResetAll(); openBuilder(null); });
-      importBtn.addEventListener('click', function () { openImportSheet('', false); });
-      searchInput.addEventListener('input', function () {
-        searchQuery = searchInput.value || '';
-        const spot = searchInput.closest('.spotlight');
-        if (spot) spot.classList.toggle('has-value', !!searchQuery);
-        searchClear.hidden = !searchQuery;
-        renderAll();
-      });
-      searchInput.addEventListener('keydown', function (e) { if (e.key === 'Escape') clearSearchAndFilter(); });
-      searchClear.addEventListener('click', function () {
-        searchInput.value = '';
-        searchQuery = '';
-        const spot = searchInput.closest('.spotlight');
-        if (spot) spot.classList.remove('has-value');
-        searchClear.hidden = true;
-        renderAll();
-        searchInput.focus();
-      });
-      filterRow.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-filter]');
-        if (!btn) return;
-        activeCategory = btn.dataset.filter;
-        renderAll();
-      });
-      clearFilterBtn.addEventListener('click', clearSearchAndFilter);
-      dashboard.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-recent-run]');
-        if (!btn) return;
-        runShortcutById(btn.dataset.recentRun);
-      });
-      installBtn.addEventListener('click', triggerInstallPrompt);
-      installBannerBtn.addEventListener('click', triggerInstallPrompt);
-      installBannerClose.addEventListener('click', function () {
-        prefs.installBannerDismissed = true;
-        savePrefs();
-        installBanner.hidden = true;
-      });
-      galleryTabs.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-gallery-filter]');
-        if (!btn) return;
-        galleryCategory = btn.dataset.galleryFilter;
-        renderGallery();
-      });
-      galleryList.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-gallery-add]');
-        if (!btn) return;
-        addGalleryItem(btn.dataset.galleryAdd);
-      });
-      shareBody.addEventListener('click', async function (e) {
-        if (!currentShareItem) return;
-        if (e.target.closest('[data-share-copy-link]')) {
-          let url = '';
-          try { url = buildShareUrl(currentShareItem); } catch (err) { showToast(err.message, 'error'); return; }
-          const ok = await copyText(url);
-          if (ok) showToast('لینک شورتکات کپی شد؛ برای دوستت بفرست.', 'success');
-          else openCopyFallback(url);
-          return;
-        }
-        if (e.target.closest('[data-share-copy-json]')) { copyShortcutJson(currentShareItem); return; }
-        if (e.target.closest('[data-share-native]')) {
-          let url = '';
-          try { url = buildShareUrl(currentShareItem); } catch (err) { showToast(err.message, 'error'); return; }
-          if (navigator.share) {
-            try {
-              await navigator.share({ title: 'شورتکات ' + currentShareItem.title + ' از تَپ‌کارت', text: 'این شورتکات را در تَپ‌کارت باز کن و با یک لمس اضافه کن:', url: url });
-              return;
-            } catch (err) { if (err && err.name === 'AbortError') return; }
-          }
-          const ok = await copyText(url);
-          if (ok) showToast('لینک شورتکات کپی شد؛ برای دوستت بفرست.', 'success');
-          else openCopyFallback(url);
-        }
-      });
-      installBody.addEventListener('click', async function (e) {
-        if (e.target.closest('[data-install-native]')) { triggerInstallPrompt(); return; }
-        if (e.target.closest('[data-install-copy-link]')) {
-          const url = String(location.href || '').split('#')[0];
-          const ok = await copyText(url);
-          if (ok) showToast('لینک تَپ‌کارت کپی شد؛ برای دوستت بفرست.', 'success');
-          else openCopyFallback(url);
-        }
-      });
-      runtimeForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        finishRuntimeInput(runtimeInput.value);
-      });
-      inputSheet.addEventListener('click', function (e) {
-        if (e.target.closest('[data-input-cancel]')) { e.preventDefault(); finishRuntimeInput(null); }
-      });
-      runClose.addEventListener('click', hideRunPanel);
-      runCopyBtn.addEventListener('click', async function () {
-        if (!lastRunResult) return;
-        const ok = await copyText(lastRunResult);
-        if (ok) showToast('خروجی کپی شد', 'success');
-        else openCopyFallback(lastRunResult);
-      });
-      runCopyAction.addEventListener('click', async function () {
-        if (!lastRunResult) return;
-        const ok = await copyText(lastRunResult);
-        if (ok) showToast('خروجی کپی شد', 'success');
-        else openCopyFallback(lastRunResult);
-      });
-      runShareAction.addEventListener('click', async function () {
-        if (!lastRunResult) return;
-        const res = await shareText(lastRunResult, 'خروجی تَپ‌کارت');
-        if (res === 'shared') showToast('اشتراک‌گذاری شد', 'success');
-        else if (res === 'copied') showToast('متن کپی شد؛ می‌توانی بفرستی.', 'success');
-        else if (res === 'copy-failed') openCopyFallback(lastRunResult);
-      });
-      runAgainAction.addEventListener('click', function () {
-        const id = lastRunItemId;
-        hideRunPanel();
-        if (id) runShortcutById(id);
-      });
-      importBody.addEventListener('click', function (e) {
-        if (e.target.closest('[data-import-parse]')) {
-          const ta = importBody.querySelector('#importText');
-          tryPreviewImport(ta ? ta.value : '');
-          return;
-        }
-        if (e.target.closest('[data-import-confirm]')) { confirmImport(); return; }
-        if (e.target.closest('[data-import-back]')) { renderImportInput('', ''); return; }
-      });
-      importBody.addEventListener('input', function (e) {
-        if (e.target && e.target.id === 'importText') {
-          const err = importBody.querySelector('#importError');
-          if (err) err.hidden = true;
-        }
-      });
-      window.addEventListener('hashchange', handleHashImport);
-      document.addEventListener('keydown', function (e) {
-        const t = e.target;
-        const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable);
-        if (typing || activeSheet) return;
-        if (e.key === '/' || ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey))) {
-          e.preventDefault();
-          searchInput.focus();
-        }
-      });
-      resetAllBtn.addEventListener('click', function () {
-        if (!arrangeMode) return;
-        if (!resetAllArmed) {
-          resetAllArmed = true;
-          resetAllBtn.classList.add('is-armed');
-          resetAllBtn.textContent = 'مطمئنی؟ بزن';
-          return;
-        }
-        resetAllShortcuts();
-      });
+  }
 
-      grid.addEventListener('click', function (e) {
-        if (e.target.closest('[data-add-tile]')) { disarmResetAll(); openBuilder(null); return; }
-        if (e.target.closest('[data-empty-add]')) { disarmResetAll(); openBuilder(null); return; }
-        if (e.target.closest('[data-empty-arrange]')) { arrangeMode = true; renderAll(); return; }
-        if (e.target.closest('[data-clear-filter]')) { clearSearchAndFilter(); return; }
-        const tile = e.target.closest('.tile');
-        if (!tile) return;
-        const id = tile.dataset.id;
-        const item = items.find(function (x) { return x.id === id; });
-        if (!item) return;
-        if (arrangeMode) { openManage(id); return; }
-        const preset = e.target.closest('[data-timer-preset]');
-        if (preset) {
-          const meta = getTimerMeta(item);
-          startTimer(Number(preset.dataset.timerPreset), meta.label, item.id);
-          return;
-        }
-        if (e.target.closest('[data-timer-toggle]')) { toggleTimerForItem(item); return; }
-        if (e.target.closest('[data-timer-reset]')) { resetTimer(item.id); return; }
-        if (item.actions.length === 1 && item.actions[0].type === 'timer') { toggleTimerForItem(item); return; }
-        runShortcutById(id);
-      });
-      grid.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        const tile = e.target.closest('.tile[role="button"]');
-        if (!tile || e.target !== tile) return;
-        e.preventDefault();
-        if (arrangeMode) { openManage(tile.dataset.id); return; }
-        const item = items.find(function (x) { return x.id === tile.dataset.id; });
-        if (!item) return;
-        if (item.actions.length === 1 && item.actions[0].type === 'timer') toggleTimerForItem(item);
-        else runShortcutById(item.id);
-      });
-
-      dockToggle.addEventListener('click', function () {
-        if (!activeTimer) return;
-        if (activeTimer.done) {
-          const item = items.find(function (x) { return x.id === activeTimer.itemId; });
-          const meta = item ? getTimerMeta(item) : { minutes: Math.max(1, Math.round((activeTimer.totalSec || 1500) / 60)), label: activeTimer.label || 'تایمر' };
-          startTimer(meta.minutes, meta.label, activeTimer.itemId || 'quick');
-        } else if (activeTimer.running) pauseTimer();
-        else resumeTimer();
-      });
-      dockStop.addEventListener('click', function () {
-        if (activeTimer) resetTimer(activeTimer.itemId);
-      });
-
-      sheetBackdrop.addEventListener('click', closeSheets);
-      document.addEventListener('click', function (e) {
-        if (e.target.closest('[data-close-sheet]')) { e.preventDefault(); closeSheets(); }
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape') {
-          if (activeSheet) closeSheets();
-          else if (!runPanel.hidden) hideRunPanel();
-        }
-      });
-      document.addEventListener('visibilitychange', function () {
-        if (!document.hidden) { timerTick(); updateTimerUI(); }
-      });
-      window.addEventListener('storage', function (e) {
-        if (e.key && e.key.indexOf(PREFIX) === 0) {
-          mem.delete(e.key);
-          items = loadItems();
-          renderAll();
-          if (activeSheet === manageSheet && manageId) renderManage();
-        }
-      });
-
-      builderForm.addEventListener('submit', function (e) { e.preventDefault(); saveBuilder(); });
-      builderForm.addEventListener('input', function () { if (!builderError.hidden) builderError.hidden = true; });
-      fEmoji.addEventListener('input', function () {
-        if (!draft) return;
-        const raw = fEmoji.value.trim();
-        if (raw) draft.icon = raw.slice(0, 8);
-        else if (!ICONS[draft.icon]) draft.icon = 'bolt';
-        renderIconPicker();
-      });
-      iconPicker.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-icon-choice]');
-        if (!btn || !draft) return;
-        draft.icon = btn.dataset.iconChoice;
-        fEmoji.value = ICONS[draft.icon] ? '' : draft.icon;
-        renderIconPicker();
-      });
-      sizePicker.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-size-choice]');
-        if (!btn || !draft) return;
-        draft.size = btn.dataset.sizeChoice;
-        renderSizePicker();
-      });
-      themePicker.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-theme-choice]');
-        if (!btn || !draft) return;
-        draft.theme = btn.dataset.themeChoice;
-        renderThemePicker();
-      });
-      categoryPicker.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-cat-choice]');
-        if (!btn || !draft) return;
-        draft.category = btn.dataset.catChoice;
-        renderCategoryPicker();
-      });
-      rtSwitch.addEventListener('click', function () {
-        if (!draft) return;
-        const next = rtSwitch.getAttribute('aria-checked') !== 'true';
-        rtSwitch.setAttribute('aria-checked', next ? 'true' : 'false');
-        rtBox.classList.toggle('is-off', !next);
-        draft.runtimeInput = draft.runtimeInput || { enabled: false, label: '', placeholder: '' };
-        draft.runtimeInput.enabled = next;
-      });
-      rtLabel.addEventListener('input', function () {
-        if (!draft) return;
-        draft.runtimeInput = draft.runtimeInput || { enabled: false, label: '', placeholder: '' };
-        draft.runtimeInput.label = rtLabel.value;
-      });
-      rtPlaceholder.addEventListener('input', function () {
-        if (!draft) return;
-        draft.runtimeInput = draft.runtimeInput || { enabled: false, label: '', placeholder: '' };
-        draft.runtimeInput.placeholder = rtPlaceholder.value;
-      });
-      tokenBar.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-token]');
-        if (!btn) return;
-        insertToken(btn.dataset.token || '');
-      });
-      actionList.addEventListener('focusin', function (e) {
-        const t = e.target;
-        if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) lastFieldEl = t;
-      });
-      addActionBtn.addEventListener('click', function () {
-        if (!draft) return;
-        draft.actions.push(defaultAction('copy'));
-        renderActionList();
-        const last = actionList.lastElementChild;
-        if (last) {
-          try { last.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
-          const ta = last.querySelector('textarea');
-          if (ta) setTimeout(function () { try { ta.focus({ preventScroll: true }); } catch (e) {} }, 140);
-        }
-      });
-      actionList.addEventListener('input', function (e) {
-        if (!draft) return;
-        const card = e.target.closest('[data-action-index]');
-        if (!card || !e.target.dataset.field) return;
-        if (e.target.tagName === 'SELECT' || e.target.type === 'checkbox') return;
-        const i = Number(card.dataset.actionIndex);
-        const a = draft.actions[i];
-        if (!a) return;
-        const field = e.target.dataset.field;
-        if (field === 'minutes') a.minutes = e.target.value;
-        else a[field] = e.target.value;
-        if (a.type === 'copy') delete a.requiredEdit;
-      });
-      actionList.addEventListener('change', function (e) {
-        if (!draft) return;
-        const card = e.target.closest('[data-action-index]');
-        if (!card) return;
-        const i = Number(card.dataset.actionIndex);
-        const a = draft.actions[i];
-        if (!a) return;
-        const field = e.target.dataset.field;
-        if (field === 'type') { draft.actions[i] = defaultAction(e.target.value); renderActionList(); return; }
-        if (field === 'noCors') { a.noCors = !!e.target.checked; return; }
-        if (field === 'method') { a.method = e.target.value; }
-      });
-      actionList.addEventListener('click', function (e) {
-        if (!draft) return;
-        const card = e.target.closest('[data-action-index]');
-        if (!card) return;
-        const i = Number(card.dataset.actionIndex);
-        if (e.target.closest('[data-action-remove]')) { draft.actions.splice(i, 1); renderActionList(); return; }
-        if (e.target.closest('[data-action-up]') && i > 0) {
-          const tmp = draft.actions[i - 1]; draft.actions[i - 1] = draft.actions[i]; draft.actions[i] = tmp; renderActionList(); return;
-        }
-        if (e.target.closest('[data-action-down]') && i < draft.actions.length - 1) {
-          const tmp = draft.actions[i + 1]; draft.actions[i + 1] = draft.actions[i]; draft.actions[i] = tmp; renderActionList(); return;
-        }
-        if (e.target.closest('[data-action-duplicate]')) {
-          const copy = cleanAction(draft.actions[i]);
-          if (copy) { delete copy.requiredEdit; draft.actions.splice(i + 1, 0, copy); renderActionList(); }
-          return;
-        }
-        if (e.target.closest('[data-action-test]')) {
-          testDraftAction(i);
-          return;
-        }
-      });
-      deleteShortcutBtn.addEventListener('click', function () {
-        if (!draft || !draft.id) return;
-        if (!builderDeleteArmed) {
-          builderDeleteArmed = true;
-          deleteShortcutBtn.textContent = 'مطمئنی؟ حذف کن';
-          deleteShortcutBtn.classList.add('is-armed');
-          return;
-        }
-        deleteShortcut(draft.id);
-      });
-
-      manageBody.addEventListener('click', function (e) {
-        const item = items.find(function (x) { return x.id === manageId; });
-        if (!item) { closeSheets(); return; }
-        if (e.target.closest('[data-manage-toggle]')) {
-          const next = !item.enabled;
-          writeRaw(K_ENABLED(item.id), next ? '1' : '0');
-          items = loadItems();
-          renderAll();
-          renderManage();
-          showToast(next ? 'شورتکات فعال شد' : 'شورتکات غیرفعال شد');
-          return;
-        }
-        const moveBtn = e.target.closest('[data-manage-move]');
-        if (moveBtn) { moveShortcut(manageId, Number(moveBtn.dataset.manageMove)); return; }
-        if (e.target.closest('[data-manage-edit]')) {
-          const clone = deepClone(item);
-          delete clone.enabled;
-          closeSheets();
-          openBuilder(clone);
-          return;
-        }
-        if (e.target.closest('[data-manage-share]')) { openShareSheet(item); return; }
-        if (e.target.closest('[data-manage-copy-json]')) { copyShortcutJson(item); return; }
-        if (e.target.closest('[data-manage-cancel-delete]')) { manageDeleteArmed = false; renderManage(); return; }
-        if (e.target.closest('[data-manage-delete-confirm]')) { deleteShortcut(manageId); return; }
-        if (e.target.closest('[data-manage-delete]')) { manageDeleteArmed = true; renderManage(); return; }
-      });
-
-      copySelectBtn.addEventListener('click', async function () {
-        const text = copyFallbackText.value;
-        copyFallbackText.focus();
-        copyFallbackText.select();
-        let ok = legacyCopy(text);
-        if (!ok && typeof window.__bentoClipboardWrite === 'function') {
-          try { await window.__bentoClipboardWrite(text); ok = true; } catch (e) { ok = false; }
-        }
-        if (ok) { showToast('در کلیپ‌بورد کپی شد', 'success'); closeSheets(); }
-        else {
-          copyFallbackText.focus();
-          copyFallbackText.select();
-          showToast('متن انتخاب شد؛ انگشتت را نگه دار و Copy را بزن.');
-        }
-      });
-    }
-
-    function setupInstall() {
-      if (!IS_PWA) {
-        installBtn.hidden = true;
-        if (installBanner) installBanner.hidden = true;
-        return;
-      }
-      window.addEventListener('beforeinstallprompt', function (e) {
-        e.preventDefault();
-        deferredInstallPrompt = e;
-        installBtn.hidden = false;
-        if (installBanner && !prefs.installBannerDismissed) installBanner.hidden = false;
-        if (activeSheet === installSheet) renderInstallGuide();
-      });
-      window.addEventListener('appinstalled', function () {
-        installBtn.hidden = true;
-        if (installBanner) installBanner.hidden = true;
-        showToast('تَپ‌کارت نصب شد ✓', 'success');
-        if (activeSheet === installSheet) renderInstallGuide();
-      });
-      if (isStandalone()) {
-        installBtn.hidden = true;
-        if (installBanner) installBanner.hidden = true;
-        return;
-      }
-      installBtn.hidden = false;
-      if (installBanner) installBanner.hidden = !!prefs.installBannerDismissed;
-    }
-    function registerServiceWorker() {
-      if (!IS_PWA || !('serviceWorker' in navigator)) return;
-      const local = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-      if (!(location.protocol === 'https:' || local)) return;
-      window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js').catch(function () {});
-      });
-    }
-
-    function init() {
-      applyTheme(prefs.theme);
-      loadTimerState();
-      bindEvents();
-      renderAll();
-      setupInstall();
-      registerServiceWorker();
-      handleHashImport();
-    }
-    init();
-  })();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
